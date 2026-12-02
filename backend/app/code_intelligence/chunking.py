@@ -5,6 +5,12 @@ boundaries, so a function or class is normally a single chunk. An oversized
 container is split into its header, complete child symbols, and the gaps
 between them; an oversized function is split by lines and every part keeps the
 same symbol name. Line ranges always refer to the original file.
+
+A comment block directly above a definition belongs to that definition: it is
+attached to the definition's first part instead of being indexed as a
+symbol-less fragment that competes with it. ``max_chars`` stays a hard limit, so
+the comment only contributes the lines that fit in the part's remaining room and
+is dropped when the part is already full.
 """
 
 from __future__ import annotations
@@ -85,8 +91,24 @@ def chunk_code(
         if end < start:
             continue
         if start > cursor:
-            builder.gap(cursor, start - 1)
-        builder.symbol(symbol, end=end)
+            # Comment blocks and section separators introduce the definition
+            # that follows them. Left as their own symbol-less chunk they
+            # repeat the definition's vocabulary and outrank it in retrieval,
+            # so they are folded into the definition when it still fits.
+            merge_from = _trailing_comment_start(lines, cursor, start)
+            if merge_from > cursor:
+                builder.gap(cursor, merge_from - 1)
+            # The comments are attached to the definition's first part, but the
+            # definition is still split on its own boundaries: measuring the
+            # comment into the budget would shift every part boundary and
+            # change how the definition is ranked.
+            builder.symbol(
+                symbol,
+                end=end,
+                leading_from=merge_from if merge_from < start else None,
+            )
+        else:
+            builder.symbol(symbol, end=end)
         cursor = max(cursor, end + 1)
     if cursor <= len(lines):
         builder.gap(cursor, len(lines))
@@ -129,33 +151,72 @@ class _Builder:
             metadata["parent_symbol"] = parent_symbol
         self._range(start, end, symbol_name=None, metadata=metadata)
 
-    def symbol(self, symbol: Symbol, *, end: int | None = None) -> None:
-        start = max(symbol.start_line, 1)
+    def symbol(
+        self,
+        symbol: Symbol,
+        *,
+        end: int | None = None,
+        leading_from: int | None = None,
+    ) -> None:
+        begin = max(symbol.start_line, 1)
         finish = min(end if end is not None else symbol.end_line, len(self.lines))
-        if finish < start:
+        if finish < begin:
             return
-        text = self._slice(start, finish)
+        first_draft = len(self.drafts)
+        text = self._slice(begin, finish)
         if len(text) <= self.max_chars:
             metadata = self._symbol_metadata(symbol)
-            self._add(text, start, finish, symbol.name, metadata)
+            self._add(text, begin, finish, symbol.name, metadata)
+        else:
+            children = [
+                child
+                for child in self.analysis.symbols
+                if child.tree_parent == symbol.qualified_name
+                and _is_chunkable(child)
+                and begin <= child.start_line
+                and child.end_line <= finish
+            ]
+            children.sort(key=lambda item: (item.start_line, item.end_line))
+
+            if _is_container(symbol.symbol_type) and children:
+                self._container(symbol, begin, finish, children)
+            else:
+                metadata = self._symbol_metadata(symbol)
+                self._split(begin, finish, symbol.name, metadata, part=True)
+
+        if leading_from is not None:
+            self._prepend_comments(leading_from, begin - 1, first_draft)
+
+    def _prepend_comments(self, start: int, end: int, first_draft: int) -> None:
+        """Attach as much of a leading comment block as the chunk can hold.
+
+        ``max_chars`` is a hard invariant, so the comment is *not* added on top
+        of a full chunk: only the lines that fit into its remaining room are
+        kept. Keeping the lines nearest the definition is what makes trimming
+        safe -- they are the ones that introduce it -- and because the comment
+        is trimmed rather than counted, the definition keeps exactly the part
+        boundaries it would have without any comment above it.
+        """
+        if first_draft >= len(self.drafts):
             return
-
-        children = [
-            child
-            for child in self.analysis.symbols
-            if child.tree_parent == symbol.qualified_name
-            and _is_chunkable(child)
-            and start <= child.start_line
-            and child.end_line <= finish
-        ]
-        children.sort(key=lambda item: (item.start_line, item.end_line))
-
-        if _is_container(symbol.symbol_type) and children:
-            self._container(symbol, start, finish, children)
+        draft = self.drafts[first_draft]
+        room = self.max_chars - len(draft.text) - 1
+        if room <= 0:
             return
-
-        metadata = self._symbol_metadata(symbol)
-        self._split(start, finish, symbol.name, metadata, part=True)
+        comment_lines = self._slice(start, end).strip("\n").split("\n")
+        kept: list[str] = []
+        for line in reversed(comment_lines):
+            addition = len(line) + (1 if kept else 0)
+            if addition > room:
+                break
+            kept.insert(0, line)
+            room -= addition
+        while kept and not kept[0].strip():
+            kept.pop(0)
+        if not any(line.strip() for line in kept):
+            return
+        draft.text = "\n".join(kept) + "\n" + draft.text
+        draft.start_line = start + len(comment_lines) - len(kept)
 
     def _container(
         self,
@@ -286,6 +347,32 @@ class _Builder:
         start = max(start, 1)
         end = min(end, len(self.lines))
         return "\n".join(self.lines[start - 1 : end])
+
+
+_COMMENT_PREFIXES = ("#", "//", "/*", "*", "--", "<!--", '"""', "'''")
+
+
+def _trailing_comment_start(
+    lines: list[str], gap_start: int, symbol_start: int
+) -> int:
+    """First line of the comment block directly above a definition.
+
+    Only the trailing comment/blank run belongs to the symbol that follows it;
+    imports and other code above it stay in the gap. Leading blank lines are
+    trimmed so a separator stays attached to its own block.
+    """
+    index = symbol_start - 1
+    start = symbol_start
+    while index >= gap_start:
+        text = lines[index - 1].strip()
+        if not text or text.startswith(_COMMENT_PREFIXES):
+            start = index
+            index -= 1
+            continue
+        break
+    while start < symbol_start and not lines[start - 1].strip():
+        start += 1
+    return start
 
 
 def _is_chunkable(symbol: Symbol) -> bool:

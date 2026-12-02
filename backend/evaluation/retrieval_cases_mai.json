@@ -1,0 +1,188 @@
+{
+  "description": "Second, non-code dataset: the Mai Sakurajima documentation vault (48 Markdown documents, 937 chunks at the time of writing). Index Mai_documentation as one project, then run backend/evaluation/run_retrieval_eval.py --cases backend/evaluation/retrieval_cases_mai.json with that project id. Cases cover overview questions, cross-file synthesis, exact filename lookup and questions the vault does not answer; cases with an empty 'expected' list are reported but excluded from the aggregate, because recall is undefined when nothing should be found.",
+  "cases": [
+    {
+      "id": "mai-overview",
+      "query": "What is Mai AI and what is the current state of the implementation?",
+      "mode": "hybrid",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/00-Overview/CURRENT_STATE.md"
+        },
+        {
+          "file_path": "Mai_documentation/00-Overview/README.md"
+        }
+      ]
+    },
+    {
+      "id": "mai-tech-stack",
+      "query": "Which languages, frameworks and desktop technologies does Mai use?",
+      "mode": "hybrid",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/00-Overview/CURRENT_STATE.md"
+        }
+      ]
+    },
+    {
+      "id": "mai-memory-to-graph",
+      "query": "How does the memory pipeline feed the knowledge graph?",
+      "mode": "hybrid",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/02-Subsystems/Memory Pipeline.md"
+        },
+        {
+          "file_path": "Mai_documentation/02-Subsystems/Knowledge Graph.md"
+        }
+      ]
+    },
+    {
+      "id": "mai-voice-events",
+      "query": "How does the voice pipeline interact with the event system?",
+      "mode": "hybrid",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/02-Subsystems/Voice Pipeline.md"
+        },
+        {
+          "file_path": "Mai_documentation/02-Subsystems/Event System.md"
+        }
+      ]
+    },
+    {
+      "id": "mai-incomplete-capabilities",
+      "query": "Which capabilities are only partial or present but not wired?",
+      "mode": "hybrid",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/00-Overview/CURRENT_STATE.md"
+        },
+        {
+          "file_path": "Mai_documentation/01-Architecture/10-Status & Debt.md"
+        }
+      ]
+    },
+    {
+      "id": "mai-deployment-guide",
+      "query": "How do I deploy Mai on a new machine?",
+      "mode": "hybrid",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/04-Development/Deployment Guide.md"
+        }
+      ]
+    },
+    {
+      "id": "mai-testing-strategy",
+      "query": "What is Mai's testing strategy?",
+      "mode": "hybrid",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/04-Development/Testing Strategy.md"
+        }
+      ]
+    },
+    {
+      "id": "mai-backup-runbook",
+      "query": "How does backup and disaster recovery work?",
+      "mode": "hybrid",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/06-Operations/Backup-Disaster-Recovery/README.md"
+        }
+      ]
+    },
+    {
+      "id": "mai-troubleshooting",
+      "query": "What should I check when a subsystem fails?",
+      "mode": "hybrid",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/06-Operations/Troubleshooting/README.md"
+        }
+      ]
+    },
+    {
+      "id": "mai-monitoring",
+      "query": "What monitoring and alerting is in place?",
+      "mode": "hybrid",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/06-Operations/Monitoring-Alerting/README.md"
+        }
+      ]
+    },
+    {
+      "id": "mai-missing-sla",
+      "query": "What uptime SLA does the hosted Mai cloud service guarantee?",
+      "mode": "hybrid",
+      "notes": "Not answered by the vault: it documents a single-user desktop assistant, not a hosted service. Diagnostic case, excluded from the aggregate.",
+      "expected": []
+    },
+    {
+      "id": "mai-missing-ios-version",
+      "query": "Which iOS App Store version of Mai is currently released?",
+      "mode": "hybrid",
+      "notes": "Not answered by the vault: there is no released iOS app. Diagnostic case, excluded from the aggregate.",
+      "expected": []
+    },
+    {
+      "id": "ref-mai-filename",
+      "kind": "reference",
+      "reference": "Deployment Guide.md",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/04-Development/Deployment Guide.md"
+        }
+      ]
+    },
+    {
+      "id": "ref-mai-path",
+      "kind": "reference",
+      "reference": "06-Operations/Monitoring-Alerting/README.md",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/06-Operations/Monitoring-Alerting/README.md"
+        }
+      ]
+    },
+    {
+      "id": "ref-mai-title",
+      "kind": "reference",
+      "reference": "Voice Pipeline Reference",
+      "notes": "Title from the document's first heading.",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/02-Subsystems/Voice Pipeline.md"
+        }
+      ]
+    },
+    {
+      "id": "ref-mai-heading",
+      "kind": "reference",
+      "reference": "Troubleshooting/README.md#Voice Pipeline Issues",
+      "notes": "Heading resolved inside a named document.",
+      "expected": [
+        {
+          "file_path": "Mai_documentation/06-Operations/Troubleshooting/README.md"
+        }
+      ]
+    },
+    {
+      "id": "ref-mai-ambiguous",
+      "kind": "reference",
+      "reference": "README",
+      "expect_state": "ambiguous",
+      "expected": [],
+      "notes": "Seven README documents; ambiguity must be reported."
+    },
+    {
+      "id": "ref-mai-unresolved",
+      "kind": "reference",
+      "reference": "the invoicing integration specification",
+      "expect_state": "unresolved",
+      "expected": []
+    }
+  ]
+}

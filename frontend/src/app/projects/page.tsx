@@ -101,7 +101,7 @@ function ProjectsContent() {
       </div>
 
       {projects.isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((index) => (
             <CardSkeleton key={index} />
           ))}
@@ -145,16 +145,20 @@ function ProjectsContent() {
           }
         />
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((project) => (
             <li key={project.id}>
-              <div className="group relative flex h-full flex-col rounded-2xl border border-line bg-surface/80 p-5 transition-colors hover:border-line-strong hover:bg-surface">
+              <div className="group relative flex h-full flex-col rounded-2xl border border-line bg-surface/80 p-5 transition-all hover:border-accent/30 hover:bg-surface hover:shadow-[0_24px_60px_-42px_rgba(141,184,255,0.65)]">
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(141,184,255,0.55),rgba(184,181,245,0.45),transparent)] opacity-0 transition-opacity group-hover:opacity-100"
+                />
                 <div className="flex items-start gap-3">
                   <ProjectAvatar name={project.name} size="lg" />
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/projects/${project.id}`}
-                      className="block truncate font-serif text-xl leading-tight tracking-[-0.02em] text-parchment outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-copper/50"
+                      className="block truncate font-serif text-xl leading-tight tracking-[-0.02em] text-foreground outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-2 focus-visible:after:ring-accent/50"
                     >
                       {project.name}
                     </Link>
@@ -198,13 +202,14 @@ function ProjectsContent() {
                 <div className="mt-auto flex items-center justify-between gap-3 border-t border-line/60 pt-4">
                   <Link
                     href={`/projects/${project.id}/chat`}
-                    className="relative z-10 text-[11px] text-copper hover:underline"
+                    className="relative z-10 inline-flex items-center gap-1.5 rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[10.5px] text-accent transition-colors hover:bg-accent/15"
                   >
-                    Ask Rika →
+                    Ask Rika
+                    <ArrowUpRight className="h-3 w-3" />
                   </Link>
                   <Link
                     href={`/projects/${project.id}/files`}
-                    className="relative z-10 text-[11px] text-muted hover:text-parchment"
+                    className="relative z-10 rounded-full border border-line px-2.5 py-1 text-[10.5px] text-muted transition-colors hover:border-line-strong hover:text-foreground"
                   >
                     Files
                   </Link>

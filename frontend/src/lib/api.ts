@@ -25,6 +25,7 @@ import type {
   SymbolHit,
   UploadResult,
   UUID,
+  WorkerStartResult,
 } from "@/lib/types";
 
 export const API_BASE = (
@@ -384,3 +385,7 @@ export async function getReadiness(): Promise<Readiness> {
 }
 
 export const getSettings = () => request<RuntimeSettings>("/api/v1/settings");
+
+/** Launch the ingestion worker; uploads stay queued while none runs. */
+export const startWorker = () =>
+  request<WorkerStartResult>("/api/v1/system/worker/start", { method: "POST" });

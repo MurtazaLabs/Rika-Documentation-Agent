@@ -2,19 +2,19 @@ import { cn } from "@/lib/utils";
 
 export function ProgressBar({
   value,
-  tone = "copper",
+  tone = "accent",
   className,
 }: {
   value: number;
-  tone?: "copper" | "sage" | "rose" | "gold";
+  tone?: "accent" | "success" | "danger" | "warning";
   className?: string;
 }) {
   const clamped = Math.max(0, Math.min(100, value));
   const colors = {
-    copper: "bg-copper",
-    sage: "bg-sage",
-    rose: "bg-rose",
-    gold: "bg-gold",
+    accent: "bg-accent",
+    success: "bg-success",
+    danger: "bg-danger",
+    warning: "bg-warning",
   };
 
   return (
@@ -26,7 +26,10 @@ export function ProgressBar({
       aria-valuenow={Math.round(clamped)}
     >
       <div
-        className={cn("h-full rounded-full transition-[width] duration-500", colors[tone])}
+        className={cn(
+          "h-full rounded-full transition-[width] duration-700 ease-out",
+          colors[tone],
+        )}
         style={{ width: `${clamped}%` }}
       />
     </div>

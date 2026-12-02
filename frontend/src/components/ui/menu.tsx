@@ -54,7 +54,7 @@ export function Menu({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-surface-2 hover:text-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-copper/40"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-faint transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
       >
         {trigger}
       </button>
@@ -63,8 +63,8 @@ export function Menu({
           <div
             role="menu"
             className={cn(
-              "absolute top-full z-30 mt-1.5 min-w-48 overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)] animate-[fade-up_120ms_ease-out]",
-              align === "right" ? "right-0" : "left-0",
+              "motion-scale-in absolute top-full z-30 mt-1.5 min-w-48 overflow-hidden rounded-xl border border-line bg-surface p-1 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)]",
+              align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left",
             )}
           >
             {children}
@@ -103,8 +103,8 @@ export function MenuItem({
       className={cn(
         "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs transition-colors disabled:pointer-events-none disabled:opacity-40",
         danger
-          ? "text-rose hover:bg-rose/10"
-          : "text-muted hover:bg-surface-2 hover:text-parchment",
+          ? "text-danger hover:bg-danger/10"
+          : "text-muted hover:bg-surface-2 hover:text-foreground",
       )}
     >
       {icon ? <span className="text-current">{icon}</span> : null}

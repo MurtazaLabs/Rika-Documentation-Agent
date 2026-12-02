@@ -2,16 +2,16 @@ import type { HTMLAttributes } from "react";
 
 import { cn } from "@/lib/utils";
 
-type Tone = "neutral" | "copper" | "sage" | "rose" | "gold" | "blue" | "violet";
+type Tone = "neutral" | "accent" | "success" | "danger" | "warning" | "info" | "lavender";
 
 const TONES: Record<Tone, string> = {
   neutral: "border-line bg-surface-2/80 text-muted",
-  copper: "border-copper/25 bg-copper/10 text-copper",
-  sage: "border-sage/25 bg-sage/10 text-sage",
-  rose: "border-rose/25 bg-rose/10 text-rose",
-  gold: "border-gold/25 bg-gold/10 text-gold",
-  blue: "border-blue/25 bg-blue/10 text-blue",
-  violet: "border-[#c9a0c4]/25 bg-[#c9a0c4]/10 text-[#c9a0c4]",
+  accent: "border-accent/25 bg-accent/10 text-accent",
+  success: "border-success/25 bg-success/10 text-success",
+  danger: "border-danger/25 bg-danger/10 text-danger",
+  warning: "border-warning/25 bg-warning/10 text-warning",
+  info: "border-info/25 bg-info/10 text-info",
+  lavender: "border-lavender/25 bg-lavender/10 text-lavender",
 };
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {

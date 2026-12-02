@@ -51,7 +51,7 @@ export function DocsPanel({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-5">
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
           label="Documented routes"
           value={String(documented)}
@@ -84,7 +84,7 @@ export function DocsPanel({ projectId }: { projectId: string }) {
           {data.readme ? (
             <FileButton projectId={projectId} path={data.readme} />
           ) : (
-            <Badge tone="gold">no README</Badge>
+            <Badge tone="warning">no README</Badge>
           )}
         </CardHeader>
         <CardContent>
@@ -94,7 +94,7 @@ export function DocsPanel({ projectId }: { projectId: string }) {
               {implemented} / {documented || "—"}
             </span>
           </div>
-          <ProgressBar value={coverage} tone={coverage >= 80 ? "sage" : "gold"} className="mt-1.5" />
+          <ProgressBar value={coverage} tone={coverage >= 80 ? "success" : "warning"} className="mt-1.5" />
           <p className="mt-2.5 text-[10px] leading-relaxed text-faint">
             Paths are normalised before comparing: <code>/api/v1</code> prefixes
             are dropped and path parameters are compared by shape. A documented
@@ -126,7 +126,7 @@ export function DocsPanel({ projectId }: { projectId: string }) {
 
       {data.findings.length === 0 ? (
         <EmptyState
-          icon={<Badge tone="sage">ok</Badge>}
+          icon={<Badge tone="success">ok</Badge>}
           title="Docs and code agree"
           description="No route, table, settings or link drift was found in the indexed files."
         />

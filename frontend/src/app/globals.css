@@ -1,25 +1,43 @@
 @import "tailwindcss";
 
+/*
+ * Rika design tokens.
+ *
+ * Two tiers: a raw palette (midnight through blush) and the semantic names the
+ * application uses (canvas, surface, foreground, accent, ...). Components only
+ * ever reference the semantic names, so a shade can move without a component
+ * change. `src/lib/tokens.ts` mirrors the same values for the few places that
+ * need a colour outside CSS.
+ */
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: "Newsreader Variable", "Iowan Old Style", Georgia, serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", Consolas, monospace;
 
-  --color-canvas: #0b0a09;
-  --color-surface: #131110;
-  --color-surface-2: #1a1714;
-  --color-line: #29241f;
-  --color-line-strong: #3b332b;
-  --color-parchment: #f3eee6;
-  --color-muted: #a79c8e;
-  --color-faint: #70675c;
-  --color-copper: #e0a179;
-  --color-copper-strong: #f0b68f;
-  --color-copper-deep: #b8734c;
-  --color-sage: #9db5a4;
-  --color-rose: #d98a8a;
-  --color-gold: #d9b26f;
-  --color-blue: #8ba9c7;
+  /* Surfaces */
+  --color-canvas: #0a0d18;
+  --color-surface: #11182a;
+  --color-surface-2: #1a2540;
+  --color-line: #222e4a;
+  --color-line-strong: #33426a;
+
+  /* Text */
+  --color-foreground: #e9eefa;
+  --color-muted: #8996b5;
+  --color-faint: #5f6b88;
+
+  /* Accents */
+  --color-accent: #8db8ff;
+  --color-accent-strong: #b6d2ff;
+  --color-accent-deep: #4f6da8;
+  --color-lavender: #b8b5f5;
+  --color-blush: #e7a9bc;
+
+  /* Status */
+  --color-success: #86d3b2;
+  --color-warning: #e6c58f;
+  --color-danger: #e6909f;
+  --color-info: #9ec5f0;
 }
 
 @keyframes fade-up {
@@ -30,6 +48,17 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
@@ -63,6 +92,37 @@
   }
 }
 
+@keyframes shimmer {
+  from {
+    background-position: 220% 0;
+  }
+  to {
+    background-position: -220% 0;
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-line);
@@ -76,13 +136,15 @@
   body {
     min-height: 100dvh;
     background-color: var(--color-canvas);
-    color: var(--color-parchment);
+    color: var(--color-foreground);
     font-family: var(--font-sans);
     font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
 
+  /* Cool light from above-left, lavender settling bottom-right, and the
+     faintest blush near Rika's corner. Low opacity: this is a workspace. */
   body::before {
     position: fixed;
     inset: 0;
@@ -90,9 +152,9 @@
     content: "";
     pointer-events: none;
     background:
-      radial-gradient(70rem 42rem at 8% -8%, rgba(224, 161, 121, 0.075), transparent 60%),
-      radial-gradient(55rem 40rem at 102% 108%, rgba(157, 181, 164, 0.055), transparent 62%),
-      radial-gradient(40rem 28rem at 55% 0%, rgba(217, 178, 111, 0.03), transparent 60%);
+      radial-gradient(70rem 42rem at 6% -10%, rgba(141, 184, 255, 0.09), transparent 60%),
+      radial-gradient(55rem 40rem at 104% 106%, rgba(184, 181, 245, 0.07), transparent 62%),
+      radial-gradient(38rem 26rem at 62% -4%, rgba(231, 169, 188, 0.035), transparent 62%);
   }
 
   body::after {
@@ -101,13 +163,13 @@
     z-index: -1;
     content: "";
     pointer-events: none;
-    opacity: 0.035;
+    opacity: 0.03;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   ::selection {
-    background: rgba(224, 161, 121, 0.28);
-    color: var(--color-parchment);
+    background: rgba(141, 184, 255, 0.26);
+    color: var(--color-foreground);
   }
 
   ::-webkit-scrollbar {
@@ -123,17 +185,17 @@
     border: 3px solid transparent;
     border-radius: 999px;
     background-clip: content-box;
-    background-color: rgba(112, 103, 92, 0.5);
+    background-color: rgba(95, 107, 136, 0.55);
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(167, 156, 142, 0.6);
+    background-color: rgba(137, 150, 181, 0.65);
   }
 }
 
 @layer components {
   .answer-prose {
-    color: var(--color-parchment);
+    color: var(--color-foreground);
     font-size: 14px;
     line-height: 1.75;
     overflow-wrap: anywhere;
@@ -151,7 +213,7 @@
     font-family: var(--font-serif);
     font-weight: 500;
     letter-spacing: -0.02em;
-    color: var(--color-parchment);
+    color: var(--color-foreground);
   }
 
   .answer-prose h1 {
@@ -168,11 +230,11 @@
 
   .answer-prose strong {
     font-weight: 600;
-    color: var(--color-parchment);
+    color: var(--color-foreground);
   }
 
   .answer-prose em {
-    color: #ded5c8;
+    color: var(--color-muted);
   }
 
   .answer-prose ul,
@@ -194,7 +256,7 @@
   }
 
   .answer-prose li::marker {
-    color: var(--color-copper);
+    color: var(--color-accent);
   }
 
   .answer-prose code {
@@ -204,14 +266,14 @@
     padding: 0.1em 0.35em;
     font-family: var(--font-mono);
     font-size: 0.86em;
-    color: var(--color-copper-strong);
+    color: var(--color-accent-strong);
   }
 
   .answer-prose pre {
     overflow-x: auto;
     border: 1px solid var(--color-line);
     border-radius: 0.75rem;
-    background: #0d0c0b;
+    background: var(--color-canvas);
     padding: 0.9rem 1rem;
   }
 
@@ -219,18 +281,18 @@
     border: 0;
     background: transparent;
     padding: 0;
-    color: #e7dfd3;
+    color: var(--color-foreground);
     font-size: 0.82em;
   }
 
   .answer-prose a {
-    color: var(--color-copper);
+    color: var(--color-accent);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
   .answer-prose blockquote {
-    border-left: 2px solid var(--color-copper-deep);
+    border-left: 2px solid var(--color-accent-deep);
     padding-left: 0.9rem;
     color: var(--color-muted);
     font-style: italic;
@@ -255,7 +317,7 @@
 
   .answer-prose th {
     background: var(--color-surface-2);
-    color: var(--color-parchment);
+    color: var(--color-foreground);
   }
 
   .scrollbar-none {
@@ -273,7 +335,49 @@
     margin-left: 0.15em;
     vertical-align: -0.12em;
     content: "";
-    background: var(--color-copper);
+    background: var(--color-accent);
     animation: caret 1s step-end infinite;
+  }
+
+  /* Motion vocabulary. Every animation here is decorative: content is fully
+     readable without it, and the reduced-motion block below switches it off. */
+  .skeleton-shimmer {
+    background-image: linear-gradient(
+      100deg,
+      rgba(255, 255, 255, 0.028) 20%,
+      rgba(255, 255, 255, 0.075) 38%,
+      rgba(255, 255, 255, 0.028) 56%
+    );
+    background-size: 220% 100%;
+    animation: shimmer 1.9s linear infinite;
+  }
+
+  .motion-scale-in {
+    animation: scale-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .motion-toast-in {
+    animation: toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .glow-breathe {
+    animation: pulse-soft 7s ease-in-out infinite;
+  }
+}
+
+/* A user who asked the operating system for less motion should not get a
+   shimmering, sliding interface. Feedback still lands, just instantly. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

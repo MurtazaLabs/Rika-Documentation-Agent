@@ -42,16 +42,31 @@ async def search_project(
     embedding_client: ModelServerClient = Depends(get_embedding_client),
 ) -> SearchResponse:
     filters = _to_filters(payload.filters)
-    hits = await retrieval_service.search_project(
-        session,
-        project_id,
-        query=payload.query,
-        mode=payload.mode,
-        limit=payload.limit,
-        filters=filters,
-        embedding_client=embedding_client,
-        settings=settings,
-    )
+    coverage: dict[str, Any] | None = None
+    if payload.coverage:
+        result = await retrieval_service.search_project_with_coverage(
+            session,
+            project_id,
+            query=payload.query,
+            mode=payload.mode,
+            limit=payload.limit,
+            filters=filters,
+            embedding_client=embedding_client,
+            settings=settings,
+        )
+        hits = result.chunks
+        coverage = result.trace.as_dict()
+    else:
+        hits = await retrieval_service.search_project(
+            session,
+            project_id,
+            query=payload.query,
+            mode=payload.mode,
+            limit=payload.limit,
+            filters=filters,
+            embedding_client=embedding_client,
+            settings=settings,
+        )
     items = [_to_result(hit) for hit in hits]
     return SearchResponse(
         query=payload.query,
@@ -60,6 +75,7 @@ async def search_project(
         items=items,
         total=len(items),
         limit=payload.limit,
+        coverage=coverage,
     )
 
 

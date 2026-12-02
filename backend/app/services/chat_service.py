@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Any, AsyncIterator
 
 from sqlalchemy import func, select, update
@@ -21,6 +22,7 @@ from app.core.exceptions import AppError
 from app.database.models import Conversation, Message, MessageRole
 from app.intelligence.facts import load_facts
 from app.llm.llama_client import ChatMessage, ModelServerClient
+from app.persona import build_system_prompt
 from app.rag.citations import CitationValidation, validate_citations
 from app.rag.intelligence import (
     IntelligenceItem,
@@ -36,10 +38,13 @@ from app.services.project_service import get_project
 
 logger = logging.getLogger(__name__)
 
+# Used only when the model itself returns nothing usable. A question that the
+# index does not cover is still answered from general knowledge, labelled as
+# such by the operating contract, instead of being refused here.
 INSUFFICIENT_EVIDENCE_ANSWER = (
-    "I couldn't find enough evidence in this project's indexed files to answer "
-    "that question. Try rephrasing it, or upload and index the relevant files "
-    "first."
+    "Um… I couldn't find enough evidence in this project's indexed files to "
+    "answer that. Could we rephrase it, or upload and index the relevant files "
+    "first?"
 )
 
 
@@ -55,6 +60,12 @@ class PreparedChat:
     messages: list[ChatMessage]
     sources: list[PromptSource]
     intelligence: list[IntelligenceItem]
+    # Stage durations in milliseconds, so a latency change is attributable to a
+    # stage instead of to "the chat request".
+    retrieval_ms: float = 0.0
+    prompt_ms: float = 0.0
+    # Coverage trace when the bounded follow-up pass ran, else None.
+    coverage: dict[str, Any] | None = None
 
 
 @dataclass(slots=True)
@@ -127,17 +138,37 @@ async def prepare_chat(
         max_turns=settings.chat_retrieval_history_turns,
     )
 
+    retrieval_ms = 0.0
+    prompt_ms = 0.0
     try:
-        chunks = await retrieval_service.search_project(
-            session,
-            project_id,
-            query=retrieval_query,
-            mode="hybrid",
-            limit=settings.chat_context_chunks,
-            filters=filters,
-            embedding_client=embedding_client,
-            settings=settings,
-        )
+        retrieval_started = perf_counter()
+        coverage: dict[str, Any] | None = None
+        if settings.chat_coverage_enabled:
+            covered = await retrieval_service.search_project_with_coverage(
+                session,
+                project_id,
+                query=retrieval_query,
+                mode="hybrid",
+                limit=settings.chat_context_chunks,
+                filters=filters,
+                embedding_client=embedding_client,
+                settings=settings,
+            )
+            chunks = covered.chunks
+            coverage = covered.trace.as_dict()
+        else:
+            chunks = await retrieval_service.search_project(
+                session,
+                project_id,
+                query=retrieval_query,
+                mode="hybrid",
+                limit=settings.chat_context_chunks,
+                filters=filters,
+                embedding_client=embedding_client,
+                settings=settings,
+            )
+        retrieval_ms = (perf_counter() - retrieval_started) * 1000
+        prompt_started = perf_counter()
         prompt, sources, intelligence = build_chat_messages(
             message,
             history,
@@ -150,7 +181,9 @@ async def prepare_chat(
             max_history_chars=settings.chat_history_max_chars,
             max_prompt_chars=settings.chat_prompt_max_chars,
             max_question_chars=settings.chat_question_max_chars,
+            system_prompt=build_system_prompt(persona=settings.chat_persona),
         )
+        prompt_ms = (perf_counter() - prompt_started) * 1000
     except Exception:
         if created:
             await _delete_empty_conversation(session, conversation.id)
@@ -165,6 +198,9 @@ async def prepare_chat(
         messages=prompt,
         sources=sources,
         intelligence=intelligence,
+        retrieval_ms=retrieval_ms,
+        prompt_ms=prompt_ms,
+        coverage=coverage,
     )
 
 
@@ -176,33 +212,35 @@ async def answer_chat(
     settings: Settings,
 ) -> ChatAnswer:
     """Generate a non-streaming answer and persist the turn."""
-    if not prepared.sources and not prepared.intelligence:
-        answer = INSUFFICIENT_EVIDENCE_ANSWER
-        citations: list[dict[str, Any]] = []
-        derived: list[dict[str, Any]] = []
-        warnings = ["insufficient_evidence"]
-    else:
-        try:
-            raw = await chat_client.chat(
-                prepared.messages,
-                temperature=settings.chat_temperature,
-                max_tokens=settings.chat_max_tokens,
-            )
-        except Exception:
-            if prepared.created_conversation:
-                await _delete_empty_conversation(
-                    session, prepared.conversation.id
-                )
-            raise
-
-        validation = validate_citations(raw, prepared.sources)
-        answer, citations, derived, warnings = _finalise_answer(
-            validation,
-            validate_intelligence(validation.text, prepared.intelligence),
+    generation_started = perf_counter()
+    try:
+        raw = await chat_client.chat(
+            prepared.messages,
+            temperature=settings.chat_temperature,
+            max_tokens=settings.chat_max_tokens,
         )
+    except Exception:
+        if prepared.created_conversation:
+            await _delete_empty_conversation(session, prepared.conversation.id)
+        raise
+    generation_ms = (perf_counter() - generation_started) * 1000
+
+    validation = validate_citations(raw, prepared.sources)
+    answer, citations, derived, warnings = _finalise_answer(
+        validation,
+        validate_intelligence(validation.text, prepared.intelligence),
+        had_evidence=bool(prepared.sources or prepared.intelligence),
+    )
 
     user_message, assistant_message = await _persist_turn(
         session, prepared, answer, citations
+    )
+    _log_turn(
+        prepared,
+        citations=citations,
+        warnings=warnings,
+        generation_ms=generation_ms,
+        streamed=False,
     )
     return ChatAnswer(
         project_id=prepared.project_id,
@@ -239,36 +277,40 @@ async def stream_answer(
     )
 
     completed = False
+    generation_ms = 0.0
     try:
-        if not prepared.sources and not prepared.intelligence:
-            answer = INSUFFICIENT_EVIDENCE_ANSWER
-            citations: list[dict[str, Any]] = []
-            derived: list[dict[str, Any]] = []
-            warnings = ["insufficient_evidence"]
-            yield StreamEvent("token", {"delta": answer})
-        else:
-            parts: list[str] = []
-            async for delta in chat_client.chat_stream(
-                prepared.messages,
-                temperature=settings.chat_temperature,
-                max_tokens=settings.chat_max_tokens,
-            ):
-                parts.append(delta)
-                yield StreamEvent("token", {"delta": delta})
+        parts: list[str] = []
+        generation_started = perf_counter()
+        async for delta in chat_client.chat_stream(
+            prepared.messages,
+            temperature=settings.chat_temperature,
+            max_tokens=settings.chat_max_tokens,
+        ):
+            parts.append(delta)
+            yield StreamEvent("token", {"delta": delta})
 
-            raw = "".join(parts)
-            validation = validate_citations(raw, prepared.sources)
-            answer, citations, derived, warnings = _finalise_answer(
-                validation,
-                validate_intelligence(validation.text, prepared.intelligence),
-            )
-            if not raw.strip():
-                yield StreamEvent("token", {"delta": answer})
+        generation_ms = (perf_counter() - generation_started) * 1000
+        raw = "".join(parts)
+        validation = validate_citations(raw, prepared.sources)
+        answer, citations, derived, warnings = _finalise_answer(
+            validation,
+            validate_intelligence(validation.text, prepared.intelligence),
+            had_evidence=bool(prepared.sources or prepared.intelligence),
+        )
+        if not raw.strip():
+            yield StreamEvent("token", {"delta": answer})
 
         user_message, assistant_message = await _persist_turn(
             session, prepared, answer, citations
         )
         completed = True
+        _log_turn(
+            prepared,
+            citations=citations,
+            warnings=warnings,
+            generation_ms=generation_ms,
+            streamed=True,
+        )
         yield StreamEvent("citations", {"citations": citations})
         yield StreamEvent(
             "done",
@@ -288,6 +330,33 @@ async def stream_answer(
     finally:
         if not completed:
             await _cleanup_after_stream_failure(session, prepared)
+
+
+def _log_turn(
+    prepared: PreparedChat,
+    *,
+    citations: list[dict[str, Any]],
+    warnings: list[str],
+    generation_ms: float,
+    streamed: bool,
+) -> None:
+    """One greppable line per turn: stage durations and counts, never content."""
+    logger.info(
+        "chat turn streamed=%s conversation=%s chunks=%d citations=%d "
+        "warnings=%s retrieval_ms=%.1f prompt_ms=%.1f generation_ms=%.1f "
+        "total_ms=%.1f coverage_rounds=%d coverage_added=%d",
+        streamed,
+        prepared.conversation.id,
+        len(prepared.sources),
+        len(citations),
+        ",".join(warnings) or "-",
+        prepared.retrieval_ms,
+        prepared.prompt_ms,
+        generation_ms,
+        prepared.retrieval_ms + prepared.prompt_ms + generation_ms,
+        int((prepared.coverage or {}).get("rounds", 0)),
+        int((prepared.coverage or {}).get("added_chunks", 0)),
+    )
 
 
 async def _persist_turn(
@@ -333,8 +402,10 @@ async def _persist_turn(
 def _finalise_answer(
     validation: CitationValidation,
     derived: IntelligenceValidation,
+    *,
+    had_evidence: bool,
 ) -> tuple[str, list[dict[str, Any]], list[dict[str, Any]], list[str]]:
-    warnings: list[str] = []
+    warnings: list[str] = ["no_project_evidence"] if not had_evidence else []
     if not derived.text.strip():
         # The model produced nothing, or only invented markers. Saying so is
         # more honest than presenting an empty answer as grounded.
@@ -349,7 +420,7 @@ def _finalise_answer(
         warnings.append("invalid_citations_removed")
     if derived.invalid_markers:
         warnings.append("invalid_intelligence_markers_removed")
-    if not validation.citations and not derived.items:
+    if had_evidence and not validation.citations and not derived.items:
         warnings.append("no_valid_citations")
     return derived.text, validation.citations, derived.items, warnings
 

@@ -29,11 +29,11 @@ export function IntelligenceCitations({
   return (
     <div className="mt-3 rounded-xl border border-line/70 bg-canvas/30 px-3 py-2.5">
       <div className="flex flex-wrap items-center gap-2">
-        <Brain className="h-3 w-3 text-copper" />
+        <Brain className="h-3 w-3 text-accent" />
         <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-faint">
           Derived from the index
         </p>
-        <Badge mono tone="violet">
+        <Badge mono tone="lavender">
           {items.length}
         </Badge>
         <span className="text-[10px] text-faint">

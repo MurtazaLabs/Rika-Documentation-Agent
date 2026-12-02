@@ -17,6 +17,7 @@ import { EndpointsPanel } from "@/components/intelligence/endpoints-panel";
 import { FindingsPanel } from "@/components/intelligence/findings-panel";
 import { OverviewPanel } from "@/components/intelligence/overview-panel";
 import { SymbolsPanel } from "@/components/intelligence/symbols-panel";
+import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
@@ -68,20 +69,16 @@ export default function IntelligencePage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="font-serif text-2xl tracking-[-0.02em] text-parchment">
-          Project intelligence
-        </h2>
-        <p className="mt-1 max-w-3xl text-[12px] leading-relaxed text-muted">
-          Analyses derived from the stored index: symbols, imports, chunks and
-          documentation. Nothing here calls a model, so every statement can be
-          traced back to a file and line.
-        </p>
-      </div>
+      <PageHeader
+        level={2}
+        eyebrow="Index analysis"
+        title="Project intelligence"
+        description="Analyses derived from the stored index: symbols, imports, chunks and documentation. Nothing here calls a model, so every statement can be traced back to a file and line."
+      />
 
       <nav
         aria-label="Intelligence sections"
-        className="scrollbar-none -mx-1 flex gap-1 overflow-x-auto pb-1"
+        className="scrollbar-none flex gap-1 overflow-x-auto rounded-xl border border-line/80 bg-surface/50 p-1"
       >
         {SECTIONS.map((item) => {
           const Icon = item.icon;
@@ -93,10 +90,10 @@ export default function IntelligencePage() {
               onClick={() => setSectionId(item.id)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11.5px] transition-colors",
+                "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11.5px] transition-colors",
                 active
-                  ? "border-copper/35 bg-copper/10 text-copper"
-                  : "border-line text-muted hover:border-line-strong hover:text-parchment",
+                  ? "bg-accent/15 text-accent shadow-[0_1px_0_rgba(255,255,255,0.04)_inset]"
+                  : "text-muted hover:bg-surface-2/60 hover:text-foreground",
               )}
             >
               <Icon className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -106,20 +103,25 @@ export default function IntelligencePage() {
         })}
       </nav>
 
-      <p className="text-[11px] text-faint">{section.description}</p>
+      <div className="-mt-2 flex items-center gap-2">
+        <section.icon className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={1.7} />
+        <p className="text-[11px] text-muted">{section.description}</p>
+      </div>
 
-      {section.id === "overview" ? <OverviewPanel projectId={projectId} /> : null}
-      {section.id === "architecture" ? (
-        <ArchitecturePanel projectId={projectId} />
-      ) : null}
-      {section.id === "endpoints" ? (
-        <EndpointsPanel projectId={projectId} />
-      ) : null}
-      {section.id === "code" ? <SymbolsPanel projectId={projectId} /> : null}
-      {section.id === "docs" ? <DocsPanel projectId={projectId} /> : null}
-      {section.id === "findings" ? (
-        <FindingsPanel projectId={projectId} />
-      ) : null}
+      <div key={section.id} className="motion-scale-in">
+        {section.id === "overview" ? <OverviewPanel projectId={projectId} /> : null}
+        {section.id === "architecture" ? (
+          <ArchitecturePanel projectId={projectId} />
+        ) : null}
+        {section.id === "endpoints" ? (
+          <EndpointsPanel projectId={projectId} />
+        ) : null}
+        {section.id === "code" ? <SymbolsPanel projectId={projectId} /> : null}
+        {section.id === "docs" ? <DocsPanel projectId={projectId} /> : null}
+        {section.id === "findings" ? (
+          <FindingsPanel projectId={projectId} />
+        ) : null}
+      </div>
     </div>
   );
 }

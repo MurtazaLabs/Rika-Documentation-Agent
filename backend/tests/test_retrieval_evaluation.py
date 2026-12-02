@@ -167,9 +167,27 @@ def test_curated_cases_reference_real_files() -> None:
 
     assert len(cases) >= 10
     assert len({case["id"] for case in cases}) == len(cases)
+    reference_cases = [case for case in cases if case.get("kind") == "reference"]
+    assert reference_cases
+    assert {case.get("expect_state", "resolved") for case in reference_cases} >= {
+        "resolved",
+        "ambiguous",
+    }
     for case in cases:
-        assert case["query"].strip()
-        assert case["expected"]
+        if case.get("kind") == "reference":
+            # Reference cases exercise the resolver: no retrieval query, and
+            # an ambiguous or unresolvable reference has no expected file.
+            assert case["reference"].strip()
+            assert case.get("expect_state", "resolved") in {
+                "resolved",
+                "ambiguous",
+                "unresolved",
+            }
+            if case.get("expect_state", "resolved") == "resolved":
+                assert case["expected"]
+        else:
+            assert case["query"].strip()
+            assert case["expected"]
         for evidence in case["expected"]:
             path = repo_root / evidence["file_path"]
             assert path.is_file(), evidence["file_path"]

@@ -1,0 +1,104 @@
+{
+  "description": "Answer-level cases for the Rika repository project. Each message is asked through /chat; the answer is scored on the documents it cites and the key facts it states. Facts are matched after normalising case, punctuation and separators, so write them as a reader would hear them.",
+  "cases": [
+    {
+      "id": "project-scope",
+      "message": "How does Rika keep a search inside one project?",
+      "expected_citations": [
+        "backend/app/services/retrieval_service.py",
+        "backend/app/services/document_service.py",
+        "backend/app/api/routes/search.py"
+      ],
+      "key_facts": ["project_id", "project"]
+    },
+    {
+      "id": "vector-index",
+      "message": "Which index makes the vector similarity search fast?",
+      "expected_citations": [
+        "backend/app/database/migrations/versions/0002_embedding_vectors.py"
+      ],
+      "key_facts": ["hnsw", "cosine"]
+    },
+    {
+      "id": "full-text",
+      "message": "How is the full-text search vector kept in sync with chunk content?",
+      "expected_citations": [
+        "backend/app/database/migrations/versions/0003_full_text_search.py",
+        "backend/app/retrieval/keyword_search.py"
+      ],
+      "key_facts": ["generated", "tsvector"]
+    },
+    {
+      "id": "archive-safety",
+      "message": "How are uploaded ZIP archives checked before extraction?",
+      "expected_citations": ["backend/app/ingestion/archive.py"],
+      "key_facts": ["zip", "traversal"]
+    },
+    {
+      "id": "formats",
+      "message": "Which file formats can I upload to Rika?",
+      "expected_citations": [
+        "backend/app/ingestion/formats.py",
+        "README.md"
+      ],
+      "key_facts": [".md", "code"]
+    },
+    {
+      "id": "code-chunking",
+      "message": "How does code chunking keep a Python function in one chunk?",
+      "expected_citations": [
+        "backend/app/code_intelligence/chunking.py",
+        "backend/app/ingestion/chunking.py"
+      ],
+      "key_facts": ["symbol", "line"]
+    },
+    {
+      "id": "citation-safety",
+      "message": "How does the chat answer avoid citing documents it did not retrieve?",
+      "expected_citations": [
+        "backend/app/services/chat_service.py",
+        "backend/app/rag/prompts.py"
+      ],
+      "key_facts": ["citation", "retrieved"]
+    },
+    {
+      "id": "duplicate-uploads",
+      "message": "How does Rika notice that I uploaded the same file twice?",
+      "expected_citations": ["backend/app/services/upload_service.py"],
+      "key_facts": ["content_hash", "hash"]
+    },
+    {
+      "id": "model-server",
+      "message": "How does the backend talk to the local model server?",
+      "expected_citations": [
+        "backend/app/llm/llama_client.py",
+        "backend/app/config.py"
+      ],
+      "key_facts": ["8080", "http"]
+    },
+    {
+      "id": "pdf-pages",
+      "message": "How are PDF page numbers preserved for citations?",
+      "expected_citations": ["backend/app/ingestion/parsers.py"],
+      "key_facts": ["page", "citation"]
+    },
+    {
+      "id": "readiness",
+      "message": "What does the readiness check verify before the API reports ready?",
+      "expected_citations": [
+        "backend/app/services/system_service.py",
+        "backend/app/api/routes/health.py"
+      ],
+      "key_facts": ["redis", "database"]
+    },
+    {
+      "id": "conversation-history",
+      "message": "How are chat conversations and their messages stored?",
+      "expected_citations": [
+        "backend/app/database/models/conversation.py",
+        "backend/app/api/routes/conversations.py"
+      ],
+      "key_facts": ["conversation", "message"]
+    }
+  ]
+}

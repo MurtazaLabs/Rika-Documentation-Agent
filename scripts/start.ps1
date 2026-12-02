@@ -88,9 +88,11 @@ if ($WithFrontend) {
         if ($Production -and -not (Test-Path (Join-Path $frontend ".next"))) {
             Write-Warning "No production build found. Run .\scripts\package.ps1 first."
         }
+        # Next 16 picks a random free port when 3000 is still in TIME_WAIT, which
+        # breaks the address printed below, the CORS origin and the docs. Pin it.
         # cmd /c keeps npm.cmd resolvable from a detached window.
         Start-Process -FilePath "cmd.exe" `
-            -ArgumentList "/c npm run $script" `
+            -ArgumentList "/c npm run $script -- --port 3000" `
             -WorkingDirectory $frontend
         Write-Host "Next.js UI started in a separate window." -ForegroundColor Cyan
     }

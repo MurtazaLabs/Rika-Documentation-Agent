@@ -5,7 +5,7 @@ API_V1_PREFIX = "/api/v1"
 REQUEST_ID_HEADER = "X-Request-ID"
 
 # Subdirectories created under STORAGE_ROOT at startup.
-STORAGE_SUBDIRECTORIES = ("uploads", "extracted", "temp", "backups")
+STORAGE_SUBDIRECTORIES = ("uploads", "extracted", "temp", "backups", "logs")
 
 # Width of the pgvector column, fixed at migration time (0002). It must equal
 # EMBEDDING_DIMENSION in .env; check-models reports the model's real output

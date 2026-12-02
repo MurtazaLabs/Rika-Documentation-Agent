@@ -31,7 +31,7 @@ export function OverviewPanel({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-5">
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Files indexed"
           value={String(data.totals.files)}
@@ -54,7 +54,7 @@ export function OverviewPanel({ projectId }: { projectId: string }) {
         />
       </section>
 
-      <section className="grid gap-5 xl:grid-cols-2">
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <div>
@@ -73,7 +73,7 @@ export function OverviewPanel({ projectId }: { projectId: string }) {
               data.languages.map((language) => (
                 <div key={language.language}>
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="text-[12px] text-parchment">
+                    <span className="text-[12px] text-foreground">
                       {language.language}
                     </span>
                     <span className="font-mono text-[10px] text-faint">
@@ -111,7 +111,7 @@ export function OverviewPanel({ projectId }: { projectId: string }) {
                 {data.frameworks.map((framework) => (
                   <Badge
                     key={framework.name}
-                    tone="copper"
+                    tone="accent"
                     title={framework.evidence.join("\n")}
                   >
                     {framework.name}
@@ -127,7 +127,7 @@ export function OverviewPanel({ projectId }: { projectId: string }) {
                 <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-faint">
                   internal
                 </p>
-                <p className="mt-1 text-sm text-parchment">
+                <p className="mt-1 text-sm text-foreground">
                   {dependencies.internal_edges}
                 </p>
               </div>
@@ -135,7 +135,7 @@ export function OverviewPanel({ projectId }: { projectId: string }) {
                 <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-faint">
                   unresolved
                 </p>
-                <p className="mt-1 text-sm text-gold">
+                <p className="mt-1 text-sm text-warning">
                   {dependencies.unresolved_edges}
                 </p>
               </div>
@@ -177,7 +177,7 @@ export function OverviewPanel({ projectId }: { projectId: string }) {
                     key={directory.path}
                     className="flex items-center justify-between gap-3 py-2"
                   >
-                    <span className="truncate font-mono text-[11px] text-parchment">
+                    <span className="truncate font-mono text-[11px] text-foreground">
                       {directory.path}
                     </span>
                     <span className="shrink-0 font-mono text-[10px] text-faint">
@@ -212,7 +212,7 @@ export function OverviewPanel({ projectId }: { projectId: string }) {
                   className="flex flex-wrap items-baseline gap-2"
                 >
                   <FileButton projectId={projectId} path={entry.path} />
-                  <Badge mono tone="blue">
+                  <Badge mono tone="info">
                     {entry.kind}
                   </Badge>
                   {entry.detail ? (
@@ -249,7 +249,7 @@ export function OverviewPanel({ projectId }: { projectId: string }) {
                         {module.imported_by}
                       </p>
                     </div>
-                    <Badge mono tone="violet">
+                    <Badge mono tone="lavender">
                       {module.layer}
                     </Badge>
                   </li>

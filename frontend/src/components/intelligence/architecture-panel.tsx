@@ -22,7 +22,7 @@ function TableRow({ projectId, table }: { projectId: string; table: DatabaseTabl
         aria-expanded={expanded}
         className="flex w-full items-center gap-2 px-3 py-2.5 text-left"
       >
-        <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-parchment">
+        <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-foreground">
           {table.table}
         </span>
         <span className="shrink-0 text-[10px] text-faint">
@@ -39,7 +39,7 @@ function TableRow({ projectId, table }: { projectId: string; table: DatabaseTabl
         <div className="space-y-2.5 border-t border-line/50 px-3 py-3">
           <div className="flex flex-wrap items-center gap-2">
             {table.model ? (
-              <Badge mono tone="violet">
+              <Badge mono tone="lavender">
                 {table.model}
               </Badge>
             ) : null}
@@ -88,17 +88,17 @@ function FlowRow({
   framework: string | null;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2/40">
-      <Badge mono tone={method === "GET" ? "blue" : method === "DELETE" ? "rose" : "sage"}>
+    <div className="flex flex-wrap items-center gap-2 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2/40">
+      <Badge mono tone={method === "GET" ? "info" : method === "DELETE" ? "danger" : "success"}>
         {method}
       </Badge>
-      <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-parchment">
+      <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-foreground">
         {path}
       </span>
       <span className="hidden text-[10px] text-faint md:inline">{handler}</span>
       {framework ? <Badge mono>{framework}</Badge> : null}
       <FileButton projectId={projectId} path={filePath} startLine={line} />
-    </li>
+    </div>
   );
 }
 
@@ -137,14 +137,14 @@ export function ArchitecturePanel({ projectId }: { projectId: string }) {
               Upload code files to see layers.
             </p>
           ) : (
-            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {data.layers.map((layer) => (
                 <div
                   key={layer.name}
                   className="rounded-xl border border-line/60 bg-canvas/30 px-3 py-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-medium text-parchment">
+                    <span className="text-[12px] font-medium text-foreground">
                       {layer.name}
                     </span>
                     <Badge mono>{layer.side}</Badge>
@@ -169,9 +169,9 @@ export function ArchitecturePanel({ projectId }: { projectId: string }) {
                     key={`${edge.source}-${edge.target}`}
                     className="flex items-center gap-2 text-[11px]"
                   >
-                    <span className="text-parchment">{edge.source}</span>
-                    <span className="text-copper">→</span>
-                    <span className="text-parchment">{edge.target}</span>
+                    <span className="text-foreground">{edge.source}</span>
+                    <span className="text-accent">→</span>
+                    <span className="text-foreground">{edge.target}</span>
                     <span className="font-mono text-[10px] text-faint">
                       {pluralize(edge.count, "import")}
                     </span>
@@ -183,7 +183,7 @@ export function ArchitecturePanel({ projectId }: { projectId: string }) {
         </CardContent>
       </Card>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <div>
@@ -276,7 +276,7 @@ export function ArchitecturePanel({ projectId }: { projectId: string }) {
                 key={group.layer}
                 className="rounded-xl border border-line/60 bg-canvas/30 px-3 py-2.5"
               >
-                <summary className="flex cursor-pointer items-center gap-2 text-[12px] text-parchment">
+                <summary className="flex cursor-pointer items-center gap-2 text-[12px] text-foreground">
                   <span className="flex-1">{group.layer}</span>
                   <Badge mono>{group.side}</Badge>
                   <span className="font-mono text-[10px] text-faint">

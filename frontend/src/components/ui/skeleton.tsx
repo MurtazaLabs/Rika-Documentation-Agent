@@ -3,10 +3,8 @@ import { cn } from "@/lib/utils";
 export function Skeleton({ className }: { className?: string }) {
   return (
     <div
-      className={cn(
-        "animate-pulse rounded-lg bg-[linear-gradient(90deg,rgba(255,255,255,0.035),rgba(255,255,255,0.07),rgba(255,255,255,0.035))] bg-[length:200%_100%]",
-        className,
-      )}
+      aria-hidden="true"
+      className={cn("skeleton-shimmer rounded-lg bg-surface-2/50", className)}
     />
   );
 }

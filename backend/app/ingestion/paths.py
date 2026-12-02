@@ -45,6 +45,10 @@ def safe_relative_path(raw: str) -> str:
     reserved_names = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
     raw_parts = candidate.split("/")
     for part in raw_parts:
+        # Checked before the trailing-dot rule: ``..`` also ends in a dot, and
+        # reporting it as a traversal attempt is the honest diagnosis.
+        if part == "..":
+            raise InvalidUploadError(f"Path traversal is not allowed: {raw!r}")
         if any(character in windows_invalid for character in part):
             raise InvalidUploadError(f"A file path contains a Windows-reserved character: {raw!r}")
         if part.endswith((".", " ")):

@@ -526,3 +526,257 @@ def test_rrf_deduplicates_and_keeps_both_component_scores() -> None:
     assert fused[0].keyword_score == 4.0
     assert fused[1].matched_by == ("vector",)
     assert fused[2].matched_by == ("keyword",)
+
+
+def test_query_terms_split_identifiers_into_indexed_lexemes() -> None:
+    from app.retrieval.keyword_search import _query_terms
+
+    # The ``simple`` parser indexes ``search_vector`` as two lexemes, so a
+    # phrase query for the identifier can never match it.
+    terms = _query_terms("How is search_vector kept in sync with _parse_pdf?")
+
+    assert "search" in terms and "vector" in terms
+    assert "parse" in terms and "pdf" in terms
+    assert "search_vector" not in terms
+    assert "_parse_pdf" not in terms
+
+
+def test_query_terms_drop_stopwords_and_duplicates() -> None:
+    from app.retrieval.keyword_search import _query_terms
+
+    assert _query_terms("Where is the the project-scoped search endpoint?") == [
+        "project",
+        "scoped",
+        "search",
+        "endpoint",
+    ]
+
+
+def test_query_terms_are_empty_for_punctuation_only() -> None:
+    from app.retrieval.keyword_search import _query_terms
+
+    assert _query_terms("  ?? -- !!  ") == []
+
+
+def test_keyword_disjunction_is_an_or_query() -> None:
+    from app.retrieval.keyword_search import _disjunction
+
+    assert _disjunction(["alpha", "beta"]) == "'alpha' | 'beta'"
+
+
+def _same_content_candidate(source: ChunkCandidate, chunk_index: int) -> ChunkCandidate:
+    """A different chunk of the same document that holds identical text."""
+    chunk = DocumentChunk(
+        id=uuid.uuid4(),
+        project_id=source.chunk.project_id,
+        document_id=source.chunk.document_id,
+        chunk_index=chunk_index,
+        content=source.chunk.content,
+        content_type="document",
+    )
+    return ChunkCandidate(
+        chunk=chunk,
+        file_path=source.file_path,
+        filename=source.filename,
+        file_type=source.file_type,
+        keyword_score=1.0,
+    )
+
+
+def test_rrf_drops_a_different_chunk_holding_identical_content() -> None:
+    original = _candidate(0, vector_score=0.9)
+    duplicate = _same_content_candidate(original, 1)
+
+    fused = reciprocal_rank_fusion([original], [duplicate], limit=10)
+
+    assert [result.chunk_id for result in fused] == [original.chunk.id]
+
+
+def test_rrf_weights_can_favour_the_vector_list() -> None:
+    vector_top = _candidate(0, vector_score=0.9)
+    keyword_top = _candidate(1, keyword_score=5.0)
+
+    equal = reciprocal_rank_fusion([vector_top], [keyword_top], limit=10)
+    weighted = reciprocal_rank_fusion(
+        [vector_top], [keyword_top], limit=10, keyword_weight=0.1
+    )
+
+    assert {result.chunk_id for result in equal} == {
+        vector_top.chunk.id,
+        keyword_top.chunk.id,
+    }
+    assert weighted[0].chunk_id == vector_top.chunk.id
+    assert weighted[1].chunk_id == keyword_top.chunk.id
+
+
+def test_rrf_min_score_filters_before_the_cut() -> None:
+    single = _candidate(0, vector_score=0.9)
+
+    kept = reciprocal_rank_fusion([single], [], limit=10)
+    dropped = reciprocal_rank_fusion([single], [], limit=10, min_score=0.5)
+
+    assert [result.chunk_id for result in kept] == [single.chunk.id]
+    assert dropped == []
+
+
+def test_rank_hits_dedupes_content_and_applies_a_floor() -> None:
+    from app.retrieval.hybrid import rank_hits
+
+    strong = _candidate(0, vector_score=0.9)
+    duplicate = _same_content_candidate(strong, 1)
+    weak = _candidate(2, vector_score=0.1)
+
+    results = rank_hits(
+        [strong, duplicate, weak], source="vector", limit=10, min_score=0.5
+    )
+
+    assert [result.chunk_id for result in results] == [strong.chunk.id]
+
+
+def test_best_signal_fusion_orders_by_best_rank_not_by_fused_sum() -> None:
+    from app.retrieval.hybrid import best_signal_fusion
+
+    # ``both`` is 2nd for the vector signal and 10th for keyword; ``keyword_top``
+    # is keyword-only but ranks 1st there. RRF sums put ``both`` first; the
+    # measured default orders by best single-signal rank, so it does not.
+    both = _candidate(0, vector_score=0.9)
+    keyword_top = _candidate(1, keyword_score=5.0)
+    filler = [_candidate(100 + index, keyword_score=1.0) for index in range(8)]
+
+    vector_hits = [filler[0], both]
+    keyword_hits = [keyword_top, *filler[1:], both]
+
+    by_score = reciprocal_rank_fusion(vector_hits, keyword_hits, limit=10)
+    by_rank = best_signal_fusion(vector_hits, keyword_hits, limit=10)
+
+    assert by_score[0].chunk_id == both.chunk.id
+    assert by_rank[0].chunk_id == keyword_top.chunk.id
+    assert by_rank[0].rank == 1
+
+
+async def test_search_endpoint_runs_the_coverage_pass_when_asked(
+    client: AsyncClient, session_factory
+) -> None:
+    project_id = await create_project(client)
+    async with session_factory() as session:
+        voice = await create_document(
+            session, project_id, "docs/voice.md", file_type="markdown"
+        )
+        await add_chunk(
+            session,
+            voice,
+            0,
+            "The voice pipeline streams audio frames from the microphone.",
+            embedding=vector(1.0),
+            content_type="document",
+        )
+        events = await create_document(
+            session, project_id, "docs/events.md", file_type="markdown"
+        )
+        await add_chunk(
+            session,
+            events,
+            0,
+            "The event system publishes typed events to subscribers.",
+            embedding=vector(0.0, 1.0),
+            content_type="document",
+        )
+        await session.commit()
+
+    response = await client.post(
+        f"/api/v1/projects/{project_id}/search",
+        json={
+            # limit=1 makes the first pass miss the second topic, which is the
+            # case the coverage pass exists for.
+            "query": "How does the voice pipeline interact with the event system?",
+            "limit": 1,
+            "coverage": True,
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    coverage = body["coverage"]
+    assert coverage is not None
+    assert coverage["rounds"] >= 2
+    assert coverage["followups"]
+    assert coverage["added_chunks"] >= 1
+    chunk_ids = [item["chunk_id"] for item in body["items"]]
+    assert len(chunk_ids) == len(set(chunk_ids))
+
+
+async def test_search_without_coverage_reports_no_trace(
+    client: AsyncClient,
+) -> None:
+    project_id = await create_project(client)
+
+    response = await client.post(
+        f"/api/v1/projects/{project_id}/search", json={"query": "anything"}
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["coverage"] is None
+
+
+async def test_symbol_boost_orders_a_named_symbol_first(
+    client: AsyncClient, session_factory, app_settings, monkeypatch
+) -> None:
+    project_id = await create_project(client)
+    async with session_factory() as session:
+        code = await create_document(session, project_id, "src/archive.py")
+        await add_chunk(
+            session,
+            code,
+            0,
+            "def check(archive):\n    return archive",
+            embedding=vector(0.0, 1.0),
+            symbol_name="validate_zip",
+        )
+        notes = await create_document(
+            session, project_id, "docs/notes.md", file_type="markdown"
+        )
+        await add_chunk(
+            session,
+            notes,
+            0,
+            "Validation notes for uploaded archives.",
+            embedding=vector(1.0, 0.0),
+            content_type="document",
+            language=None,
+        )
+        await session.commit()
+
+    app.dependency_overrides[get_embedding_client] = lambda: StaticEmbeddingClient(
+        vector(1.0)
+    )
+    payload = {"query": "validate_zip", "limit": 5}
+
+    boosted = await client.post(
+        f"/api/v1/projects/{project_id}/search", json=payload
+    )
+    assert boosted.status_code == 200, boosted.text
+    assert boosted.json()["items"][0]["symbol_name"] == "validate_zip"
+
+    app.dependency_overrides[get_settings] = lambda: app_settings.model_copy(
+        update={"retrieval_symbol_boost": False}
+    )
+    plain = await client.post(
+        f"/api/v1/projects/{project_id}/search", json=payload
+    )
+    assert plain.status_code == 200, plain.text
+    # With the switch off the boost must not run at all, which is stronger
+    # than comparing orders that happen to coincide.
+    from app.services import retrieval_service
+
+    calls: list[set[str]] = []
+    monkeypatch.setattr(
+        retrieval_service,
+        "boost_symbol_hits",
+        lambda hits, mentioned: calls.append(mentioned) or hits,
+    )
+    await client.post(f"/api/v1/projects/{project_id}/search", json=payload)
+    assert calls == []
+
+    app.dependency_overrides[get_settings] = lambda: app_settings
+    await client.post(f"/api/v1/projects/{project_id}/search", json=payload)
+    assert calls and "validate_zip" in calls[0]

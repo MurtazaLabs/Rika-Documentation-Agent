@@ -51,6 +51,11 @@ def chunk_text(
             length = sum(len(text) + 1 for _, text in buffer)
             if buffer:
                 length -= 1
+            # A single line can be as large as the budget, so an overlap tail
+            # would push it over. The budget wins: start a fresh chunk.
+            if buffer and length + addition > max_chars:
+                buffer = []
+                length = 0
 
         buffer.append((line_number, piece))
         length += len(piece) + (1 if len(buffer) > 1 else 0)

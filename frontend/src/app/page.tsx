@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,7 @@ import { Select, Textarea } from "@/components/ui/input";
 import { ProgressBar } from "@/components/ui/progress";
 import { ProjectAvatar } from "@/components/ui/project-avatar";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DependencyRow, ReadinessPill } from "@/components/ui/status";
+import { DependencyRow, ReadinessPill, StatusDot } from "@/components/ui/status";
 import {
   useConversations,
   useJobsForProjects,
@@ -54,8 +55,8 @@ function StatCard({
   loading?: boolean;
 }) {
   return (
-    <Card className="relative overflow-hidden">
-      <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(224,161,121,0.45),transparent)]" />
+    <Card className="relative overflow-hidden transition-colors duration-200 hover:border-line-strong">
+      <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(141,184,255,0.45),transparent)]" />
       <CardContent className="p-5">
         <div className="flex items-center justify-between">
           <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-faint">
@@ -66,7 +67,7 @@ function StatCard({
         {loading ? (
           <Skeleton className="mt-4 h-8 w-16" />
         ) : (
-          <p className="mt-3 font-serif text-[2rem] leading-none tracking-[-0.03em] text-parchment">
+          <p className="mt-3 font-serif text-[2rem] leading-none tracking-[-0.03em] text-foreground">
             {value}
           </p>
         )}
@@ -94,15 +95,15 @@ function QuickAsk({ projects }: { projects: Project[] }) {
   };
 
   return (
-    <Card className="relative overflow-hidden border-copper/20 bg-[linear-gradient(160deg,rgba(224,161,121,0.08),rgba(19,17,16,0.9)_55%)]">
+    <Card className="relative overflow-hidden border-accent/20 bg-[linear-gradient(160deg,rgba(141,184,255,0.10),rgba(17,24,42,0.92)_58%)]">
       <CardContent className="p-5">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-copper" />
-          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-copper">
+          <Sparkles className="h-4 w-4 text-accent" />
+          <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-accent">
             Quick ask
           </p>
         </div>
-        <p className="mt-3 font-serif text-xl leading-tight tracking-[-0.02em] text-parchment">
+        <p className="mt-3 font-serif text-xl leading-tight tracking-[-0.02em] text-foreground">
           Ask about anything you have indexed.
         </p>
 
@@ -162,7 +163,7 @@ function JobRow({ job, project }: { job: Job; project?: Project }) {
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <p className="truncate text-xs text-parchment">
+          <p className="truncate text-xs text-foreground">
             {job.job_type === "reindex" ? "Reindex" : "Ingest"} ·{" "}
             {project?.name ?? "Project"}
           </p>
@@ -174,7 +175,7 @@ function JobRow({ job, project }: { job: Job; project?: Project }) {
           <ProgressBar value={job.progress} className="mt-2" />
         ) : null}
         {job.error_message ? (
-          <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-rose">
+          <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-danger">
             {job.error_message}
           </p>
         ) : (
@@ -227,40 +228,81 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(320px,1fr)]">
-        <div className="relative">
-          <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.24em] text-copper">
-            Local project intelligence
-          </p>
-          <h1 className="max-w-2xl font-serif text-[2.4rem] leading-[1.04] tracking-[-0.035em] text-parchment sm:text-[3.1rem]">
-            Ask your project.
-            <br />
-            <span className="text-muted">Not the internet.</span>
-          </h1>
-          <p className="mt-4 max-w-xl text-[13px] leading-relaxed text-muted">
-            Rika indexes the files you give it, retrieves the passages that
-            matter and answers with citations. Everything — files, embeddings
-            and generation — stays on this machine.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setCreateOpen(true)}
-              className={buttonClasses("primary", "md")}
-            >
-              <Plus className="h-4 w-4" />
-              New project
-            </button>
-            <Link href="/projects" className={buttonClasses("secondary", "md")}>
-              Browse projects
-            </Link>
+      <section className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(320px,1fr)]">
+        <div className="relative overflow-hidden rounded-3xl border border-line/80 bg-surface/50 p-6 sm:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_120%_at_100%_0%,rgba(141,184,255,0.14),transparent_58%),radial-gradient(80%_110%_at_0%_100%,rgba(184,181,245,0.10),transparent_62%)]"
+          />
+          <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1">
+              <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.24em] text-accent">
+                Local project intelligence
+              </p>
+              <h1 className="font-serif text-[2.2rem] leading-[1.05] tracking-[-0.035em] text-foreground sm:text-[2.7rem]">
+                H-hello. I&apos;m Rika.
+              </h1>
+              <p className="mt-3.5 max-w-lg text-[13px] leading-relaxed text-muted">
+                <span className="text-foreground">Ask your project, not the internet.</span>{" "}
+                I read the files you give me, retrieve the passages that matter
+                and answer with citations — everything stays on this machine.
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(true)}
+                  className={buttonClasses("primary", "md")}
+                >
+                  <Plus className="h-4 w-4" />
+                  New project
+                </button>
+                <Link href="/projects" className={buttonClasses("secondary", "md")}>
+                  Browse projects
+                </Link>
+              </div>
+            </div>
+
+            <div className="relative mx-auto shrink-0 sm:mx-0">
+              <div
+                aria-hidden="true"
+                className="glow-breathe absolute -inset-5 rounded-full bg-[radial-gradient(circle,rgba(141,184,255,0.20),transparent_70%)] blur-2xl"
+              />
+              <Image
+                src="/rika/rika-dashboard.png"
+                alt="Rika"
+                width={216}
+                height={216}
+                priority
+                className="relative h-[180px] w-[180px] rounded-[28px] object-cover ring-1 ring-line-strong/70 transition-transform duration-500 ease-out hover:scale-[1.02] sm:h-[216px] sm:w-[216px]"
+              />
+              <div className="absolute -bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3 py-1 shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)]">
+                <span className="text-[10px] font-medium text-foreground">Rika</span>
+                <span className="text-[10px] text-faint">·</span>
+                <StatusDot
+                  tone={
+                    readiness.data?.status === "ready"
+                      ? "ok"
+                      : readiness.data
+                        ? "warning"
+                        : "idle"
+                  }
+                />
+                <span className="text-[10px] text-faint">
+                  {readiness.data?.status === "ready"
+                    ? "online"
+                    : readiness.data
+                      ? "degraded"
+                      : "offline"}
+                </span>
+              </div>
+            </div>
           </div>
         </div>
 
         <QuickAsk projects={orderedProjects.slice(0, 10)} />
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Projects"
           value={String(projects.data?.total ?? 0)}
@@ -311,7 +353,7 @@ export default function DashboardPage() {
         />
       </section>
 
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
             <div>
@@ -322,7 +364,7 @@ export default function DashboardPage() {
             </div>
             <Link
               href="/projects"
-              className="inline-flex items-center gap-1 text-[11px] text-copper hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] text-accent hover:underline"
             >
               All projects <ArrowUpRight className="h-3 w-3" />
             </Link>
@@ -362,7 +404,7 @@ export default function DashboardPage() {
                     >
                       <ProjectAvatar name={project.name} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-parchment">
+                        <p className="truncate text-[13px] font-medium text-foreground">
                           {project.name}
                         </p>
                         <p className="mt-0.5 truncate text-[11px] text-muted">
@@ -374,7 +416,7 @@ export default function DashboardPage() {
                         <p className="text-[10px] text-faint">
                           {relativeTime(project.updated_at)}
                         </p>
-                        <ArrowRight className="ml-auto mt-1 h-3.5 w-3.5 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-copper" />
+                        <ArrowRight className="ml-auto mt-1 h-3.5 w-3.5 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
                       </div>
                     </Link>
                   </li>
@@ -422,9 +464,9 @@ export default function DashboardPage() {
                         href={`/projects/${conversation.project_id}/chat?conversation=${conversation.id}`}
                         className="group flex items-start gap-3 px-3 py-3 transition-colors hover:bg-surface-2/50"
                       >
-                        <MessagesSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint group-hover:text-copper" />
+                        <MessagesSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-faint group-hover:text-accent" />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs text-parchment">
+                          <p className="truncate text-xs text-foreground">
                             {conversationTitle(conversation.title)}
                           </p>
                           <p className="mt-0.5 truncate text-[10px] text-faint">
@@ -445,7 +487,7 @@ export default function DashboardPage() {
         </Card>
       </section>
 
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader>
             <div>
@@ -455,7 +497,7 @@ export default function DashboardPage() {
               </p>
             </div>
             {activeJobs > 0 ? (
-              <Badge tone="gold" mono>
+              <Badge tone="warning" mono>
                 {activeJobs} active
               </Badge>
             ) : (

@@ -29,14 +29,18 @@ export function StatCard({
   loading?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface/70 px-4 py-4">
+    <div className="relative overflow-hidden rounded-2xl border border-line bg-surface/70 px-4 py-4 transition-colors duration-200 hover:border-line-strong">
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(141,184,255,0.4),transparent)]"
+      />
       <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-faint">
         {label}
       </p>
       {loading ? (
         <Skeleton className="mt-3 h-7 w-12" />
       ) : (
-        <p className="mt-2 font-serif text-[1.75rem] leading-none tracking-[-0.03em] text-parchment">
+        <p className="mt-2 font-serif text-[1.75rem] leading-none tracking-[-0.03em] text-foreground">
           {value}
         </p>
       )}
@@ -98,7 +102,7 @@ export function FileButton({
         onClick={() => setOpen(true)}
         title={`Open ${path}`}
         className={cn(
-          "inline-flex max-w-full items-center gap-1.5 text-left font-mono text-[11px] text-muted underline-offset-2 transition-colors hover:text-copper hover:underline",
+          "inline-flex max-w-full items-center gap-1.5 text-left font-mono text-[11px] text-muted underline-offset-2 transition-colors hover:text-accent hover:underline",
           className,
         )}
       >
@@ -122,7 +126,7 @@ export function FileButton({
 
 export function ConfidenceBadge({ confirmed }: { confirmed: boolean }) {
   return (
-    <Badge tone={confirmed ? "sage" : "gold"}>
+    <Badge tone={confirmed ? "success" : "warning"}>
       {confirmed ? (
         <CheckCircle2 className="h-3 w-3" />
       ) : (
@@ -136,11 +140,11 @@ export function ConfidenceBadge({ confirmed }: { confirmed: boolean }) {
 export function SeverityBadge({ severity }: { severity: string }) {
   const tone =
     severity === "error"
-      ? "rose"
+      ? "danger"
       : severity === "warning"
-        ? "gold"
+        ? "warning"
         : severity === "info"
-          ? "blue"
+          ? "info"
           : "neutral";
   return (
     <Badge tone={tone} mono>
@@ -222,7 +226,7 @@ export function FindingCard({
           {humanizeKind(kind)}
         </span>
       </div>
-      <p className="mt-2 text-[12px] leading-relaxed text-parchment">
+      <p className="mt-2 text-[12px] leading-relaxed text-foreground">
         {message}
       </p>
       {filePath ? (
@@ -239,10 +243,10 @@ export function PanelLoading({ label = "Reading the index…" }: { label?: strin
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2 text-[11px] text-muted">
-        <Loader2 className="h-3.5 w-3.5 animate-spin text-copper" />
+        <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
         {label}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((index) => (
           <Skeleton key={index} className="h-24 w-full" />
         ))}

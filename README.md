@@ -6,7 +6,7 @@ paths and line ranges — running entirely on your machine.
 
 The full specification lives in [`docs/rika-project-plan.md`](docs/rika-project-plan.md).
 
-> **Status: Phases 1–11 complete; Phase 12 packaging is in progress.**
+> **Status: Phases 1–10 and 12 complete; Phase 11 hardening is in progress.**
 > Projects, uploads, document parsing, code intelligence, chunking, embedding,
 > ingestion jobs, hybrid retrieval and grounded chat work end to end: every
 > chunk is stored in PostgreSQL with a 1024-dimension vector and indexed with
@@ -41,6 +41,10 @@ embeddings on CPU.
 .\scripts\setup.ps1            # venv, dependencies, .env, storage, database, migrations
 .\scripts\start.ps1 -WithWorker -WithFrontend
 ```
+
+On Windows, `start-rika.bat` in the project root does the second step on double
+click: it opens the worker and the UI in their own windows and runs the API in
+its own console.
 
 Then check:
 
@@ -712,7 +716,7 @@ cd backend
 | 8 — RAG and answer generation | Done: Rika prompt, grounded answers, validated citations, conversations, SSE streaming |
 | 9 — Frontend | Done: dashboard, project workspaces, file explorer with source preview, search, streaming chat with citation jump-to-line, conversations, settings |
 | 10 — Project intelligence | Done: overview, architecture, code analysis, documentation comparison and bug investigation as an API, an Intelligence tab in the UI that shows every report and opens any finding at its source line, and chat answers that cite those findings |
-| 11 — Hardening | In progress: credential files excluded from the index, per-model concurrency caps, a `--min-recall` evaluation gate; a full-repository Recall@5 measurement is still open |
+| 11 — Hardening | In progress: credential files excluded from the index, per-model concurrency caps, a `--min-recall` evaluation gate; the full-repository Recall@5 measurement is done (0.500 against a 0.85 target), so closing the remaining recall gap is what is still open |
 | 12 — Packaging | Done: production frontend build, a `-Production` start mode and a versioned release bundle |
 
 ## Packaging

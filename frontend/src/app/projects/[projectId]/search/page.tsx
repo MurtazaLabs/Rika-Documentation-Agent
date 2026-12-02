@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input, Label, Select } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 import { useSearchProject } from "@/hooks/use-api";
 import type { SearchFilters, SearchMode, SearchResult } from "@/lib/types";
 import {
@@ -58,6 +59,16 @@ function buildFilters(state: FilterState): SearchFilters {
   return filters;
 }
 
+/** What the raw number in `score` actually measures for one result. */
+function modeLabel(result: SearchResult) {
+  const vector = result.matched_by.includes("vector");
+  const keyword = result.matched_by.includes("keyword");
+  if (vector && keyword) return "reciprocal-rank fusion score";
+  if (vector) return "cosine similarity";
+  if (keyword) return "full-text rank";
+  return "retrieval score";
+}
+
 function ResultCard({
   result,
   onOpen,
@@ -66,25 +77,29 @@ function ResultCard({
   onOpen: () => void;
 }) {
   return (
-    <Card className="overflow-hidden">
+    <Card className="relative overflow-hidden">
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-[2px] bg-[linear-gradient(180deg,rgba(141,184,255,0.7),rgba(184,181,245,0.25),transparent)]"
+      />
       <CardContent className="p-0">
-        <div className="flex flex-wrap items-start gap-2 border-b border-line/70 px-4 py-3">
-          <span className="mt-0.5 flex h-5 min-w-5 items-center justify-center rounded border border-copper/25 bg-copper/10 px-1 font-mono text-[9px] text-copper">
+        <div className="flex flex-wrap items-start gap-2 border-b border-line/70 py-3 pl-5 pr-4">
+          <span className="mt-0.5 flex h-5 min-w-5 items-center justify-center rounded-md border border-accent/25 bg-accent/10 px-1 font-mono text-[9px] text-accent">
             {result.rank}
           </span>
           <div className="min-w-0 flex-1">
             <button
               type="button"
               onClick={onOpen}
-              className="block max-w-full truncate text-left text-xs font-medium text-parchment hover:text-copper"
+              className="block max-w-full truncate text-left text-xs font-medium text-foreground hover:text-accent"
             >
               {result.file_path}
             </button>
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <Badge mono>{lineLabel(result.start_line, result.end_line, result.page_number)}</Badge>
-              {result.language ? <Badge mono tone="copper">{result.language}</Badge> : null}
+              {result.language ? <Badge mono tone="accent">{result.language}</Badge> : null}
               {result.symbol_name ? (
-                <Badge mono tone="violet">
+                <Badge mono tone="lavender">
                   {result.symbol_type ? `${result.symbol_type} ` : ""}
                   {result.symbol_name}
                 </Badge>
@@ -92,7 +107,7 @@ function ResultCard({
               {result.matched_by.map((source) => (
                 <Badge
                   key={source}
-                  tone={source === "vector" ? "blue" : "sage"}
+                  tone={source === "vector" ? "info" : "success"}
                 >
                   {source}
                 </Badge>
@@ -100,11 +115,16 @@ function ResultCard({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-3 text-right">
-            <div>
+            <div
+              className="text-right"
+              title={`${result.score.toFixed(4)} — ${modeLabel(result)}. Scores are per-mode and not a 0–1 relevance percentage.`}
+            >
               <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-faint">
                 score
               </p>
-              <p className="text-[11px] text-muted">{result.score.toFixed(4)}</p>
+              <p className="mt-0.5 font-mono text-[11px] text-muted">
+                {result.score.toFixed(4)}
+              </p>
             </div>
             <Button
               size="sm"
@@ -116,7 +136,7 @@ function ResultCard({
             </Button>
           </div>
         </div>
-        <pre className="max-h-52 overflow-y-auto whitespace-pre-wrap break-words px-4 py-3 font-mono text-[11px] leading-[1.7] text-[#d8d0c4]">
+        <pre className="max-h-52 overflow-y-auto whitespace-pre-wrap break-words border-t border-line/70 bg-canvas px-4 py-3 font-mono text-[11px] leading-[1.7] text-foreground/85">
           {truncate(result.content, 1600)}
         </pre>
       </CardContent>
@@ -165,17 +185,18 @@ export default function SearchPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="font-serif text-2xl tracking-[-0.02em] text-parchment">
-          Search
-        </h2>
-        <p className="mt-1 text-[12px] leading-relaxed text-muted">
-          Query the hybrid index directly. Results are chunks, not generated
-          answers, and every one can be opened at its source.
-        </p>
-      </div>
+      <PageHeader
+        level={2}
+        eyebrow="Retrieval"
+        title="Search"
+        description="Query the hybrid index directly. Results are chunks, not generated answers, and every one can be opened at its source."
+      />
 
-      <Card className="border-copper/15">
+      <Card className="relative overflow-hidden border-accent/20 bg-[linear-gradient(150deg,rgba(141,184,255,0.06),rgba(17,24,42,0.9)_60%)]">
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(141,184,255,0.5),transparent)]"
+        />
         <CardContent className="p-4">
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
@@ -225,14 +246,14 @@ export default function SearchPage() {
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors",
                 advanced || activeFilterCount > 0
-                  ? "border-copper/30 bg-copper/10 text-copper"
-                  : "border-line text-muted hover:border-line-strong hover:text-parchment",
+                  ? "border-accent/30 bg-accent/10 text-accent"
+                  : "border-line text-muted hover:border-line-strong hover:text-foreground",
               )}
             >
               <Filter className="h-3 w-3" />
               Filters
               {activeFilterCount > 0 ? (
-                <span className="rounded-full bg-copper/20 px-1.5 font-mono text-[9px]">
+                <span className="rounded-full bg-accent/20 px-1.5 font-mono text-[9px]">
                   {activeFilterCount}
                 </span>
               ) : null}
@@ -251,7 +272,7 @@ export default function SearchPage() {
               <button
                 type="button"
                 onClick={() => setFilters(EMPTY_FILTERS)}
-                className="inline-flex items-center gap-1 text-[10px] text-faint hover:text-parchment"
+                className="inline-flex items-center gap-1 text-[10px] text-faint hover:text-foreground"
               >
                 <X className="h-3 w-3" />
                 Clear filters
@@ -286,7 +307,7 @@ export default function SearchPage() {
 
       {search.isPending ? (
         <div className="flex items-center gap-2 py-10 text-xs text-muted">
-          <Loader2 className="h-4 w-4 animate-spin text-copper" />
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
           Searching the local index…
         </div>
       ) : search.isError ? (
@@ -301,11 +322,11 @@ export default function SearchPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] text-muted">
               {pluralize(search.data.total, "result")} for{" "}
-              <span className="text-parchment">“{search.data.query}”</span>
+              <span className="text-foreground">“{search.data.query}”</span>
               {elapsed !== null ? ` · ${elapsed} ms` : ""}
             </p>
             <div className="flex items-center gap-2">
-              <Badge mono tone="copper">
+              <Badge mono tone="accent">
                 {search.data.mode}
               </Badge>
               <Badge mono>{search.data.total} chunks</Badge>
@@ -332,15 +353,15 @@ export default function SearchPage() {
       ) : (
         <div className="space-y-5 py-6">
           <div className="text-center">
-            <p className="font-serif text-xl text-parchment">
+            <p className="font-serif text-xl text-foreground">
               What are you looking for?
             </p>
             <p className="mt-1 text-xs text-muted">
               Hybrid search fuses semantic similarity with full-text ranking.
             </p>
           </div>
-          <div className="mx-auto flex max-w-2xl flex-wrap justify-center gap-2">
-            {EXAMPLES.map((example) => (
+          <div className="mx-auto grid max-w-2xl gap-2 sm:grid-cols-2">
+            {EXAMPLES.map((example, index) => (
               <button
                 key={example}
                 type="button"
@@ -348,9 +369,15 @@ export default function SearchPage() {
                   setQuery(example);
                   run(example);
                 }}
-                className="rounded-full border border-line bg-surface-2/50 px-3 py-1.5 text-[11px] text-muted transition-colors hover:border-copper/30 hover:text-parchment"
+                className="group flex items-start gap-2.5 rounded-xl border border-line bg-surface/50 px-3.5 py-3 text-left transition-colors hover:border-accent/35 hover:bg-surface-2/60"
               >
-                {example}
+                <span className="mt-0.5 font-mono text-[9px] text-faint transition-colors group-hover:text-accent">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span className="flex-1 text-[11px] leading-relaxed text-muted transition-colors group-hover:text-foreground">
+                  {example}
+                </span>
+                <ArrowUpRight className="mt-0.5 h-3 w-3 shrink-0 text-faint/50 transition-colors group-hover:text-accent" />
               </button>
             ))}
           </div>

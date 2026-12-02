@@ -256,6 +256,12 @@ export interface Readiness {
   checks: DependencyCheck[];
 }
 
+export interface WorkerStartResult {
+  status: "started" | "already_running" | "starting";
+  detail: string;
+  pid: number | null;
+}
+
 export interface ModelServerSettings {
   base_url: string;
   model_name: string;

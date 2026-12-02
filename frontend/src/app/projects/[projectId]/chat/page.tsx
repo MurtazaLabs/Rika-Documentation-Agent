@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Fragment,
   Suspense,
   useEffect,
   useRef,
@@ -11,9 +12,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   ArrowUp,
+  ArrowUpRight,
   History,
   Loader2,
-  Sparkles,
   SquarePen,
   X,
 } from "lucide-react";
@@ -21,7 +22,7 @@ import {
 import { ChatMessageView, type ChatThreadMessage } from "@/components/chat/chat-message";
 import { ConversationPanel } from "@/components/chat/conversation-panel";
 import { SourceViewer } from "@/components/source-viewer";
-import { RikaMark } from "@/components/ui/brand";
+import { RikaAvatar } from "@/components/ui/brand";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -50,6 +51,39 @@ const SUGGESTIONS = [
   "How is data persisted and validated?",
   "What should I read first to understand the architecture?",
 ];
+
+function dayKey(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toDateString();
+}
+
+function dayLabel(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return date.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
+  });
+}
+
+function DayDivider({ label }: { label: string }) {
+  if (!label) return null;
+  return (
+    <div className="flex items-center gap-3 py-0.5" role="separator">
+      <span className="h-px flex-1 bg-[linear-gradient(90deg,transparent,var(--color-line),transparent)]" />
+      <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-faint">
+        {label}
+      </span>
+      <span className="h-px flex-1 bg-[linear-gradient(90deg,transparent,var(--color-line),transparent)]" />
+    </div>
+  );
+}
 
 function toThreadMessage(message: ConversationMessage): ChatThreadMessage {
   return {
@@ -365,14 +399,14 @@ function ChatContent() {
               <button
                 type="button"
                 onClick={() => setHistoryOpen(true)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-muted transition-colors hover:bg-surface-2 hover:text-parchment lg:hidden"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-muted transition-colors hover:bg-surface-2 hover:text-foreground lg:hidden"
                 aria-label="Open conversation history"
               >
                 <History className="h-3.5 w-3.5" />
               </button>
-              <RikaMark className="hidden h-6 w-6 sm:block" />
+              <RikaAvatar size={24} className="hidden sm:block" />
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-parchment">
+                <p className="truncate text-xs font-medium text-foreground">
                   {title}
                 </p>
                 <p className="mt-0.5 text-[9px] text-faint">
@@ -383,7 +417,7 @@ function ChatContent() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
-              <Badge tone="sage" mono className="hidden sm:inline-flex">
+              <Badge tone="success" mono className="hidden sm:inline-flex">
                 local
               </Badge>
               <Button
@@ -416,9 +450,9 @@ function ChatContent() {
                 </div>
               </div>
             ) : conversation.isError && thread.length === 0 ? (
-              <div className="mx-auto max-w-xl rounded-2xl border border-rose/25 bg-rose/5 px-5 py-4 text-center">
-                <AlertCircle className="mx-auto h-5 w-5 text-rose" />
-                <p className="mt-2 text-sm font-medium text-parchment">
+              <div className="mx-auto max-w-xl rounded-2xl border border-danger/25 bg-danger/5 px-5 py-4 text-center">
+                <AlertCircle className="mx-auto h-5 w-5 text-danger" />
+                <p className="mt-2 text-sm font-medium text-foreground">
                   This conversation could not be loaded.
                 </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-muted">
@@ -434,57 +468,80 @@ function ChatContent() {
                 </Button>
               </div>
             ) : showEmptyState ? (
-              <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center text-center">
-                <RikaMark className="h-14 w-14" />
-                <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.22em] text-copper">
-                  Ask this project
+              <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center py-6 text-center">
+                <div className="relative">
+                  <div
+                    aria-hidden="true"
+                    className="glow-breathe absolute -inset-6 rounded-full bg-[radial-gradient(circle,rgba(141,184,255,0.22),transparent_70%)] blur-2xl"
+                  />
+                  <RikaAvatar size={72} className="relative" />
+                </div>
+                <p className="mt-4 flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.22em] text-accent">
+                  <span className="h-1 w-1 rounded-full bg-accent" />
+                  Rika · grounded in this project
                 </p>
-                <h2 className="mt-2 font-serif text-3xl tracking-[-0.03em] text-parchment">
+                <h2 className="mt-2.5 font-serif text-[2rem] leading-[1.08] tracking-[-0.03em] text-foreground sm:text-[2.4rem]">
                   Evidence first,
                   <br />
                   then an answer.
                 </h2>
-                <p className="mt-3 max-w-md text-xs leading-relaxed text-muted">
-                  Rika retrieves passages from this project&apos;s index,
-                  answers from them and cites every source. If the evidence is
-                  not there, it says so instead of guessing.
+                <p className="mt-3 max-w-md text-[12px] leading-relaxed text-muted">
+                  H-hello. I read this project&apos;s indexed files, answer from
+                  the passages I find and cite every source. When the files
+                  don&apos;t cover something, I say so and still suggest an
+                  option, marked as general knowledge.
                 </p>
                 <div className="mt-6 grid w-full gap-2 sm:grid-cols-2">
-                  {SUGGESTIONS.map((suggestion) => (
+                  {SUGGESTIONS.map((suggestion, index) => (
                     <button
                       key={suggestion}
                       type="button"
                       onClick={() => send(suggestion)}
-                      className="rounded-xl border border-line bg-canvas/40 px-3.5 py-3 text-left text-[11px] leading-relaxed text-muted transition-colors hover:border-copper/30 hover:bg-surface-2/60 hover:text-parchment"
+                      className="group flex items-start gap-2.5 rounded-xl border border-line bg-canvas/40 px-3.5 py-3 text-left transition-colors hover:border-accent/35 hover:bg-surface-2/60"
                     >
-                      <Sparkles className="mb-1.5 h-3 w-3 text-copper" />
-                      {suggestion}
+                      <span className="mt-0.5 font-mono text-[9px] text-faint transition-colors group-hover:text-accent">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="flex-1 text-[11px] leading-relaxed text-muted transition-colors group-hover:text-foreground">
+                        {suggestion}
+                      </span>
+                      <ArrowUpRight className="mt-0.5 h-3 w-3 shrink-0 text-faint/40 transition-colors group-hover:text-accent" />
                     </button>
                   ))}
                 </div>
               </div>
             ) : (
               <div className="mx-auto max-w-3xl space-y-7">
-                {thread.map((message) => (
-                  <ChatMessageView
-                    key={message.id}
-                    message={message}
-                    projectId={projectId}
-                    onOpenCitation={setViewing}
-                  />
-                ))}
+                {thread.map((message, index) => {
+                  const previous = thread[index - 1];
+                  const newDay =
+                    !previous ||
+                    dayKey(previous.createdAt) !== dayKey(message.createdAt);
+                  return (
+                    <Fragment key={message.id}>
+                      {newDay ? (
+                        <DayDivider label={dayLabel(message.createdAt)} />
+                      ) : null}
+                      <ChatMessageView
+                        message={message}
+                        projectId={projectId}
+                        onOpenCitation={setViewing}
+                      />
+                    </Fragment>
+                  );
+                })}
               </div>
             )}
           </div>
 
           {streamError ? (
-            <div className="mx-4 mb-1 flex items-start gap-2 rounded-xl border border-rose/25 bg-rose/5 px-3 py-2 text-[10px] leading-relaxed text-rose sm:mx-6">
+            <div className="mx-4 mb-1 flex items-start gap-2 rounded-xl border border-danger/25 bg-danger/5 px-3 py-2 text-[10px] leading-relaxed text-danger sm:mx-6">
               <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
               <span className="flex-1">{streamError}</span>
               <button
                 type="button"
                 onClick={() => setStreamError(null)}
-                className="rounded p-0.5 hover:bg-rose/10"
+                className="rounded p-0.5 hover:bg-danger/10"
                 aria-label="Dismiss error"
               >
                 <X className="h-3 w-3" />
@@ -494,7 +551,7 @@ function ChatContent() {
 
           <div className="border-t border-line/70 bg-canvas/30 p-3 sm:p-4">
             <div className="mx-auto max-w-3xl">
-              <div className="flex items-end gap-2 rounded-2xl border border-line bg-canvas/70 p-1.5 transition-colors focus-within:border-copper/40">
+              <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface/55 p-1.5 transition-all focus-within:border-accent/45 focus-within:shadow-[0_0_0_3px_rgba(141,184,255,0.07)]">
                 <textarea
                   ref={textareaRef}
                   value={input}
@@ -514,7 +571,7 @@ function ChatContent() {
                   }
                   disabled={streaming}
                   aria-label="Question for Rika"
-                  className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2.5 py-2 text-[13px] leading-relaxed text-parchment placeholder:text-faint focus:outline-none disabled:opacity-60"
+                  className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2.5 py-2 text-[13px] leading-relaxed text-foreground placeholder:text-faint focus:outline-none disabled:opacity-60"
                 />
                 <Button
                   size="icon"
@@ -551,13 +608,13 @@ function ChatContent() {
           />
           <aside className="relative h-full w-[300px] border-r border-line bg-canvas shadow-2xl animate-[fade-in_150ms_ease-out]">
             <div className="flex items-center justify-between border-b border-line/70 px-4 py-3">
-              <span className="text-xs font-medium text-parchment">
+              <span className="text-xs font-medium text-foreground">
                 Conversation history
               </span>
               <button
                 type="button"
                 onClick={() => setHistoryOpen(false)}
-                className="rounded-lg p-1.5 text-faint hover:bg-surface-2 hover:text-parchment"
+                className="rounded-lg p-1.5 text-faint hover:bg-surface-2 hover:text-foreground"
                 aria-label="Close history"
               >
                 <X className="h-4 w-4" />
@@ -621,7 +678,7 @@ function ChatFallback() {
       </div>
       <div className="flex flex-col justify-between gap-6">
         <div className="flex items-center gap-2 text-xs text-muted">
-          <Loader2 className="h-4 w-4 animate-spin text-copper" />
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
           Loading conversation…
         </div>
         <Skeleton className="h-20 w-full" />

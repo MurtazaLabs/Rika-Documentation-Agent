@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { ProgressBar } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -37,6 +38,7 @@ import {
 import type { Document, Job, UploadResult } from "@/lib/types";
 import {
   errorMessage,
+  formatBytes,
   isActiveJob,
   pluralize,
   relativeTime,
@@ -61,6 +63,28 @@ function uploadSummary(result: UploadResult) {
         : "Nothing new to add",
     description: parts.join(" · ") || "The upload completed.",
   };
+}
+
+function SummaryStat({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
+  return (
+    <div className="rounded-xl border border-line/80 bg-surface/50 px-3.5 py-3 transition-colors duration-200 hover:border-line-strong">
+      <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-faint">
+        {label}
+      </p>
+      <p className="mt-1.5 font-serif text-xl leading-none tracking-[-0.02em] text-foreground">
+        {value}
+      </p>
+      {hint ? <p className="mt-1 text-[10px] text-muted">{hint}</p> : null}
+    </div>
+  );
 }
 
 function IndexingPanel({
@@ -113,7 +137,7 @@ function IndexingPanel({
               : "Queue is idle"}
           </p>
         </div>
-        <Badge tone={active.length > 0 ? "gold" : "neutral"} mono>
+        <Badge tone={active.length > 0 ? "warning" : "neutral"} mono>
           {active.length > 0 ? "working" : "idle"}
         </Badge>
       </CardHeader>
@@ -132,11 +156,21 @@ function IndexingPanel({
               return (
                 <li
                   key={job.id}
-                  className="rounded-lg border border-line/60 bg-canvas/30 px-3 py-2.5"
+                  className="relative overflow-hidden rounded-lg border border-line/60 bg-canvas/30 py-2.5 pl-3.5 pr-3"
                 >
+                  <span
+                    aria-hidden="true"
+                    className={
+                      job.status === "failed"
+                        ? "absolute inset-y-0 left-0 w-[2px] bg-danger/60"
+                        : isActiveJob(job)
+                          ? "absolute inset-y-0 left-0 w-[2px] bg-accent/60"
+                          : "absolute inset-y-0 left-0 w-[2px] bg-success/45"
+                    }
+                  />
                   <div className="flex items-center gap-2">
                     <Waypoints className="h-3 w-3 shrink-0 text-faint" />
-                    <p className="min-w-0 flex-1 truncate text-[11px] text-parchment">
+                    <p className="min-w-0 flex-1 truncate text-[11px] text-foreground">
                       {document?.original_path ??
                         `${job.job_type} job`}
                     </p>
@@ -155,7 +189,7 @@ function IndexingPanel({
                         type="button"
                         onClick={() => retryJob(job)}
                         disabled={retry.isPending}
-                        className="inline-flex shrink-0 items-center gap-1 text-[10px] text-copper hover:underline disabled:opacity-50"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 text-[10px] text-accent transition-colors hover:bg-accent/15 disabled:opacity-50"
                       >
                         <RefreshCw className="h-3 w-3" />
                         Retry
@@ -198,6 +232,14 @@ function FilesContent() {
 
   const documentItems = documents.data?.items ?? [];
   const jobItems = jobs.data?.items ?? [];
+  const readyCount = documentItems.filter(
+    (document) => document.status === "indexed" || document.status === "ready",
+  ).length;
+  const totalBytes = documentItems.reduce(
+    (sum, document) => sum + document.size,
+    0,
+  );
+  const activeJobCount = jobItems.filter(isActiveJob).length;
 
   useEffect(() => {
     folderInput.current?.setAttribute("webkitdirectory", "");
@@ -343,17 +385,13 @@ function FilesContent() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-3 md:flex-row md:items-end">
-        <div>
-          <h2 className="font-serif text-2xl tracking-[-0.02em] text-parchment">
-            Files
-          </h2>
-          <p className="mt-1 text-[12px] leading-relaxed text-muted">
-            Upload files, folders or ZIP archives. Parsing and embeddings run
-            locally; nothing is executed.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHeader
+        level={2}
+        eyebrow="Workspace"
+        title="Files"
+        description="Upload files, folders or ZIP archives. Parsing and embeddings run locally; nothing is executed."
+        actions={
+          <>
           <input
             ref={filesInput}
             type="file"
@@ -436,14 +474,42 @@ function FilesContent() {
           >
             ZIP
           </Button>
+          </>
+        }
+      >
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <SummaryStat
+            label="Files"
+            value={documents.isLoading ? "—" : String(documentItems.length)}
+            hint="stored in this project"
+          />
+          <SummaryStat
+            label="Size"
+            value={documents.isLoading ? "—" : formatBytes(totalBytes)}
+            hint="original bytes on disk"
+          />
+          <SummaryStat
+            label="Ready"
+            value={
+              documents.isLoading
+                ? "—"
+                : `${readyCount}/${documentItems.length}`
+            }
+            hint="parsed and embedded"
+          />
+          <SummaryStat
+            label="Queue"
+            value={jobs.isLoading ? "—" : String(activeJobCount)}
+            hint={activeJobCount > 0 ? "jobs running now" : "nothing pending"}
+          />
         </div>
-      </div>
+      </PageHeader>
 
       {uploading ? (
-        <div className="flex items-center gap-3 rounded-xl border border-copper/25 bg-copper/5 px-4 py-3">
-          <Loader2 className="h-4 w-4 animate-spin text-copper" />
+        <div className="flex items-center gap-3 rounded-xl border border-accent/25 bg-accent/5 px-4 py-3">
+          <Loader2 className="h-4 w-4 animate-spin text-accent" />
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-parchment">
+            <p className="text-[11px] font-medium text-foreground">
               Uploading and queueing files…
             </p>
             <p className="mt-0.5 text-[10px] text-faint">
@@ -465,7 +531,7 @@ function FilesContent() {
           action={<Button onClick={() => documents.refetch()}>Try again</Button>}
         />
       ) : (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.75fr)_minmax(280px,1fr)]">
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.75fr)_minmax(280px,1fr)]">
           <div
             className="relative"
             onDragEnter={(event) => {
@@ -533,10 +599,10 @@ function FilesContent() {
             </Card>
 
             {dragging ? (
-              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-copper/70 bg-canvas/85 backdrop-blur-sm">
+              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent/70 bg-canvas/85 backdrop-blur-sm">
                 <div className="text-center">
-                  <UploadCloud className="mx-auto h-8 w-8 text-copper" />
-                  <p className="mt-2 text-sm font-medium text-parchment">
+                  <UploadCloud className="mx-auto h-8 w-8 text-accent" />
+                  <p className="mt-2 text-sm font-medium text-foreground">
                     Drop to upload
                   </p>
                   <p className="mt-1 text-[11px] text-muted">
@@ -570,7 +636,7 @@ function FilesContent() {
                       {index + 1}
                     </span>
                     <div>
-                      <p className="text-[11px] font-medium text-parchment">
+                      <p className="text-[11px] font-medium text-foreground">
                         {title}
                       </p>
                       <p className="mt-0.5 text-[10px] leading-relaxed text-muted">

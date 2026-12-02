@@ -68,16 +68,16 @@ export function FileGlyph({
   const common = cn("h-4 w-4 shrink-0", className);
 
   if (fileType === "code" || CODE_EXTENSIONS.has(extension)) {
-    return <FileCode2 className={cn(common, "text-copper")} />;
+    return <FileCode2 className={cn(common, "text-accent")} />;
   }
   if (JSON_EXTENSIONS.has(extension)) {
-    return <Braces className={cn(common, "text-gold")} />;
+    return <Braces className={cn(common, "text-warning")} />;
   }
   if (SHEET_EXTENSIONS.has(extension)) {
-    return <FileSpreadsheet className={cn(common, "text-sage")} />;
+    return <FileSpreadsheet className={cn(common, "text-success")} />;
   }
   if (DOC_EXTENSIONS.has(extension) || ["pdf", "docx", "pptx"].includes(fileType)) {
-    return <FileText className={cn(common, "text-blue")} />;
+    return <FileText className={cn(common, "text-info")} />;
   }
   return <FileIcon className={cn(common, "text-faint")} />;
 }

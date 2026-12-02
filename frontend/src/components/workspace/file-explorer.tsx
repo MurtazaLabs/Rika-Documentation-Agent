@@ -133,11 +133,11 @@ export function FileExplorer({
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-faint" />
             )}
             {open ? (
-              <FolderOpen className="h-4 w-4 shrink-0 text-copper/80" />
+              <FolderOpen className="h-4 w-4 shrink-0 text-accent/80" />
             ) : (
-              <Folder className="h-4 w-4 shrink-0 text-copper/70" />
+              <Folder className="h-4 w-4 shrink-0 text-accent/70" />
             )}
-            <span className="min-w-0 flex-1 truncate text-xs text-parchment">
+            <span className="min-w-0 flex-1 truncate text-xs text-foreground">
               {node.name}
             </span>
             <span className="font-mono text-[9px] text-faint">{count}</span>
@@ -157,9 +157,13 @@ export function FileExplorer({
     return (
       <li key={`file:${document.id}`}>
         <div
-          className="group flex items-start gap-2 rounded-lg py-1.5 pr-1 transition-colors hover:bg-surface-2/50"
+          className="group relative flex items-start gap-2 rounded-lg py-1.5 pr-1 transition-colors hover:bg-surface-2/50"
           style={{ paddingLeft: `${depth * 16 + 28}px` }}
         >
+          <span
+            aria-hidden="true"
+            className="absolute inset-y-1 left-0 w-[2px] rounded-full bg-accent/0 transition-colors group-hover:bg-accent/60"
+          />
           <button
             type="button"
             onClick={() => onPreview(document)}
@@ -168,12 +172,12 @@ export function FileExplorer({
             <FileGlyph document={document} className="mt-0.5" />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
-                <span className="truncate text-xs text-parchment">
+                <span className="truncate text-xs text-foreground">
                   {node.name}
                 </span>
                 <Badge
                   tone={
-                    failed ? "rose" : active ? "gold" : statusTone(document.status)
+                    failed ? "danger" : active ? "warning" : statusTone(document.status)
                   }
                   className="shrink-0"
                 >
@@ -259,7 +263,7 @@ export function FileExplorer({
       {visibleTree.length === 0 ? (
         <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
           <FolderSearch className="h-8 w-8 text-faint" />
-          <p className="mt-3 text-xs font-medium text-parchment">
+          <p className="mt-3 text-xs font-medium text-foreground">
             No matching files
           </p>
           <p className="mt-1 text-[11px] text-muted">

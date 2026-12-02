@@ -67,13 +67,15 @@ export function initials(name: string) {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
+// Cool blues and lavender, one blush and one mint: project avatars stay inside
+// Rika's palette instead of inventing a warm second identity.
 const PROJECT_COLORS = [
-  "text-[#e0a179] bg-[#e0a179]/10 border-[#e0a179]/25",
-  "text-[#9db5a4] bg-[#9db5a4]/10 border-[#9db5a4]/25",
-  "text-[#8ba9c7] bg-[#8ba9c7]/10 border-[#8ba9c7]/25",
-  "text-[#d9b26f] bg-[#d9b26f]/10 border-[#d9b26f]/25",
-  "text-[#c9a0c4] bg-[#c9a0c4]/10 border-[#c9a0c4]/25",
-  "text-[#d98a8a] bg-[#d98a8a]/10 border-[#d98a8a]/25",
+  "text-accent bg-accent/10 border-accent/25",
+  "text-lavender bg-lavender/10 border-lavender/25",
+  "text-info bg-info/10 border-info/25",
+  "text-success bg-success/10 border-success/25",
+  "text-blush bg-blush/10 border-blush/25",
+  "text-accent-strong bg-accent-strong/10 border-accent-strong/25",
 ];
 
 export function projectColor(name: string) {
@@ -89,19 +91,19 @@ export function statusTone(status: string) {
     case "indexed":
     case "succeeded":
     case "ready":
-      return "sage" as const;
+      return "success" as const;
     case "processing":
     case "running":
     case "queued":
     case "pending":
-      return "gold" as const;
+      return "warning" as const;
     case "failed":
     case "cancelled":
     case "unavailable":
-      return "rose" as const;
+      return "danger" as const;
     case "skipped":
     case "degraded":
-      return "blue" as const;
+      return "info" as const;
     default:
       return "neutral" as const;
   }

@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 type DotTone = "ok" | "error" | "warning" | "idle";
 
 const DOT_TONES: Record<DotTone, string> = {
-  ok: "bg-sage shadow-[0_0_0_3px_rgba(157,181,164,0.12)]",
-  error: "bg-rose shadow-[0_0_0_3px_rgba(217,138,138,0.12)]",
-  warning: "bg-gold shadow-[0_0_0_3px_rgba(217,178,111,0.12)]",
+  ok: "bg-success shadow-[0_0_0_3px_rgba(134,211,178,0.14)]",
+  error: "bg-danger shadow-[0_0_0_3px_rgba(230,144,159,0.14)]",
+  warning: "bg-warning shadow-[0_0_0_3px_rgba(230,197,143,0.14)]",
   idle: "bg-faint",
 };
 
@@ -93,12 +93,12 @@ export function DependencyRow({ check }: { check: DependencyCheck }) {
     <div className="flex items-start justify-between gap-3 py-2.5">
       <div className="flex min-w-0 items-start gap-2.5">
         {ok ? (
-          <CircleCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sage" />
+          <CircleCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-success" />
         ) : (
-          <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose" />
+          <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-danger" />
         )}
         <div className="min-w-0">
-          <p className="text-xs text-parchment">{labels[check.name] ?? check.name}</p>
+          <p className="text-xs text-foreground">{labels[check.name] ?? check.name}</p>
           {check.detail ? (
             <p className="mt-0.5 break-words text-[10px] leading-relaxed text-faint">
               {check.detail}
@@ -109,7 +109,7 @@ export function DependencyRow({ check }: { check: DependencyCheck }) {
       <span
         className={cn(
           "shrink-0 font-mono text-[9px] uppercase tracking-[0.14em]",
-          ok ? "text-sage" : "text-rose",
+          ok ? "text-success" : "text-danger",
         )}
       >
         {ok ? "ok" : check.critical ? "down" : "offline"}
@@ -124,9 +124,9 @@ export function SystemHealthIcon({ readiness }: { readiness?: Readiness }) {
       className={cn(
         "h-4 w-4",
         readiness?.status === "ready"
-          ? "text-sage"
+          ? "text-success"
           : readiness
-            ? "text-gold"
+            ? "text-warning"
             : "text-faint",
       )}
     />

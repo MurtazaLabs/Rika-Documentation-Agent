@@ -60,7 +60,7 @@ export function ConversationPanel({
           <button
             type="button"
             onClick={onNew}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors hover:bg-surface-2 hover:text-copper"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-faint transition-colors hover:bg-surface-2 hover:text-accent"
             aria-label="Start a new conversation"
             title="New conversation"
           >
@@ -118,12 +118,12 @@ export function ConversationPanel({
                     className={cn(
                       "group relative flex items-start gap-1 rounded-lg transition-colors",
                       active
-                        ? "bg-surface-2 text-parchment"
-                        : "text-muted hover:bg-surface-2/60 hover:text-parchment",
+                        ? "bg-surface-2 text-foreground"
+                        : "text-muted hover:bg-surface-2/60 hover:text-foreground",
                     )}
                   >
                     {active ? (
-                      <span className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-copper" />
+                      <span className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-accent" />
                     ) : null}
                     <button
                       type="button"

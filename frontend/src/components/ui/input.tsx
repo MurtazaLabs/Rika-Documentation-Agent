@@ -10,7 +10,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const FIELD =
-  "w-full rounded-xl border border-line bg-canvas/60 px-3.5 text-[13px] text-parchment placeholder:text-faint transition-colors focus:border-copper/50 focus:outline-none focus:ring-2 focus:ring-copper/15 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full rounded-xl border border-line bg-canvas/60 px-3.5 text-[13px] text-foreground placeholder:text-faint transition-colors focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/15 disabled:cursor-not-allowed disabled:opacity-60";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...props }, ref) {
@@ -38,7 +38,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
         ref={ref}
         className={cn(
           FIELD,
-          "h-10 cursor-pointer appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23a49a8d%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[position:right_0.9rem_center] bg-no-repeat pr-9",
+          "h-10 cursor-pointer appearance-none bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2212%22 height=%2212%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%238996b5%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22m6 9 6 6 6-6%22/></svg>')] bg-[position:right_0.9rem_center] bg-no-repeat pr-9",
           className,
         )}
         {...props}
@@ -75,7 +75,7 @@ export function Field({
       {label ? <Label>{label}</Label> : null}
       {children}
       {error ? (
-        <p className="mt-1.5 text-[11px] text-rose">{error}</p>
+        <p className="mt-1.5 text-[11px] text-danger">{error}</p>
       ) : hint ? (
         <p className="mt-1.5 text-[11px] leading-relaxed text-faint">{hint}</p>
       ) : null}

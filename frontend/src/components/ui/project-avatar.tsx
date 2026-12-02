@@ -23,7 +23,7 @@ export function ProjectAvatar({
         "inline-flex shrink-0 items-center justify-center border font-mono font-medium tracking-wide",
         sizes[size],
         projectColor(name),
-        active && "ring-2 ring-copper/30 ring-offset-2 ring-offset-canvas",
+        active && "ring-2 ring-accent/30 ring-offset-2 ring-offset-canvas",
         className,
       )}
       aria-hidden="true"

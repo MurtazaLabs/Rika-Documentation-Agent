@@ -304,6 +304,15 @@ export function useSettings() {
   });
 }
 
+/** Start the Celery worker, then re-read readiness so the page shows it. */
+export function useStartWorker() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: api.startWorker,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.readiness }),
+  });
+}
+
 export function useChatMutation(projectId: UUID) {
   const queryClient = useQueryClient();
   return useMutation({

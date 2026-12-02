@@ -65,6 +65,13 @@ class SearchRequest(BaseModel):
     )
     limit: int = Field(default=10, ge=1, le=50)
     filters: SearchFilters = Field(default_factory=SearchFilters)
+    coverage: bool = Field(
+        default=False,
+        description=(
+            "Run the bounded coverage pass: follow-up queries for parts of a "
+            "compound question the first pass left uncovered."
+        ),
+    )
 
     @field_validator("query")
     @classmethod
@@ -116,3 +123,7 @@ class SearchResponse(BaseModel):
     items: list[SearchResult] = Field(default_factory=list)
     total: int
     limit: int
+    coverage: dict[str, Any] | None = Field(
+        default=None,
+        description="Coverage trace: rounds, gaps, follow-ups, budgets hit.",
+    )

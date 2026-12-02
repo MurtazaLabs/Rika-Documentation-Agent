@@ -60,7 +60,7 @@ export function FindingsPanel({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-5">
-      <section className="grid gap-3 sm:grid-cols-3">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
           label="Confirmed"
           value={String(summary.confirmed)}
@@ -80,9 +80,9 @@ export function FindingsPanel({ projectId }: { projectId: string }) {
 
       <p className="rounded-xl border border-line/70 bg-canvas/30 px-4 py-3 text-[11px] leading-relaxed text-muted">
         Every finding comes from the stored index and never from a model.
-        <span className="text-parchment"> Confirmed</span> means the evidence is
+        <span className="text-foreground"> Confirmed</span> means the evidence is
         complete inside the project (an import that names a missing file, a bare{" "}
-        <code>except:</code>); <span className="text-parchment">possible</span>{" "}
+        <code>except:</code>); <span className="text-foreground">possible</span>{" "}
         means the index cannot decide, because runtime behaviour or unindexed
         files are involved.
       </p>
@@ -102,8 +102,8 @@ export function FindingsPanel({ projectId }: { projectId: string }) {
                 className={cn(
                   "rounded-lg border px-2.5 py-1.5 text-[11px] transition-colors",
                   filter === item.value
-                    ? "border-copper/40 bg-copper/10 text-copper"
-                    : "border-line text-muted hover:border-line-strong hover:text-parchment",
+                    ? "border-accent/40 bg-accent/10 text-accent"
+                    : "border-line text-muted hover:border-line-strong hover:text-foreground",
                 )}
               >
                 {item.label}
@@ -120,8 +120,8 @@ export function FindingsPanel({ projectId }: { projectId: string }) {
                   className={cn(
                     "rounded-full border px-2.5 py-1 font-mono text-[9.5px] transition-colors",
                     kind === name
-                      ? "border-copper/40 bg-copper/10 text-copper"
-                      : "border-line bg-surface-2/50 text-muted hover:text-parchment",
+                      ? "border-accent/40 bg-accent/10 text-accent"
+                      : "border-line bg-surface-2/50 text-muted hover:text-foreground",
                   )}
                 >
                   {humanizeKind(name)} <span className="opacity-70">{count}</span>

@@ -66,7 +66,7 @@ export function Dialog({
         aria-modal="true"
         aria-labelledby="dialog-title"
         className={cn(
-          "relative w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_30px_100px_-20px_rgba(0,0,0,0.9)] animate-[fade-up_180ms_ease-out]",
+          "motion-scale-in relative w-full overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_30px_100px_-20px_rgba(0,0,0,0.9)]",
           SIZES[size],
         )}
       >
@@ -74,7 +74,7 @@ export function Dialog({
           <div>
             <h2
               id="dialog-title"
-              className="font-serif text-2xl leading-tight tracking-[-0.02em] text-parchment"
+              className="font-serif text-2xl leading-tight tracking-[-0.02em] text-foreground"
             >
               {title}
             </h2>
@@ -85,7 +85,7 @@ export function Dialog({
           <button
             type="button"
             onClick={onClose}
-            className="-mr-1 -mt-1 rounded-lg p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-parchment focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-copper/40"
+            className="-mr-1 -mt-1 rounded-lg p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             aria-label="Close dialog"
           >
             <X className="h-4 w-4" />

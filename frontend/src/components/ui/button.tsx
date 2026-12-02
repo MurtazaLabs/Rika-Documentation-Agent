@@ -8,13 +8,13 @@ type Size = "sm" | "md" | "lg" | "icon";
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    "bg-[linear-gradient(180deg,#efb58c,#d9966a)] text-[#1b120c] shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_10px_30px_-14px_rgba(224,161,121,0.8)] hover:brightness-[1.06] active:brightness-95",
+    "bg-[linear-gradient(180deg,var(--color-accent-strong),var(--color-accent))] text-canvas shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_10px_30px_-14px_rgba(141,184,255,0.75)] hover:brightness-[1.05] active:brightness-95",
   secondary:
-    "border border-line bg-surface-2/70 text-parchment hover:border-line-strong hover:bg-surface-2",
-  ghost: "text-muted hover:bg-surface-2/70 hover:text-parchment",
+    "border border-line bg-surface-2/70 text-foreground hover:border-line-strong hover:bg-surface-2",
+  ghost: "text-muted hover:bg-surface-2/70 hover:text-foreground",
   danger:
-    "border border-rose/30 bg-rose/10 text-rose hover:border-rose/50 hover:bg-rose/15",
-  link: "px-0 text-copper underline-offset-4 hover:underline",
+    "border border-danger/30 bg-danger/10 text-danger hover:border-danger/50 hover:bg-danger/15",
+  link: "px-0 text-accent underline-offset-4 hover:underline",
 };
 
 const SIZES: Record<Size, string> = {
@@ -30,7 +30,7 @@ export function buttonClasses(
   className?: string,
 ) {
   return cn(
-    "inline-flex select-none items-center justify-center whitespace-nowrap font-medium transition-[background,border-color,color,filter,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-copper/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex select-none items-center justify-center whitespace-nowrap font-medium transition-[background,border-color,color,filter,transform,box-shadow] duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50",
     VARIANTS[variant],
     SIZES[size],
     className,

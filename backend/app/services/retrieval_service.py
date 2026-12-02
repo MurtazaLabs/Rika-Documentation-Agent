@@ -10,21 +10,33 @@ from __future__ import annotations
 
 import uuid
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
+from app.database.models import DocumentChunk
 from app.core.constants import EMBEDDING_VECTOR_DIMENSION
 from app.core.exceptions import ConfigurationError, ModelServerError
 from app.llm.llama_client import ModelServerClient
-from app.retrieval.hybrid import rank_hits, reciprocal_rank_fusion
+from app.retrieval.coverage import CoverageResult, retrieve_with_coverage
+from app.retrieval.hybrid import fuse, rank_hits
 from app.retrieval.keyword_search import keyword_search
+from app.retrieval.rerank import rerank
+from app.retrieval.symbol_boost import boost_symbol_hits, symbol_mentions
 from app.retrieval.types import RetrievedChunk, SearchFilters
 from app.retrieval.vector_search import vector_search
 from app.services.project_service import get_project
 
 VALID_MODES = frozenset({"hybrid", "vector", "keyword"})
-MIN_CANDIDATES = 20
+# The pool is what boosting and any later reranking can reach, not what the
+# caller sees. Measured on the Rika corpus, expected evidence that a question
+# does name sits at fused ranks 54-94, so a pool of four times a small result
+# limit (32-40 chunks for a chat request) could never contain it. The floor is
+# the depth the evaluation already uses, so search behaves the same for a
+# 10-result request as for the 50-result diagnostic.
+MIN_CANDIDATES = 100
 MAX_CANDIDATES = 200
+MAX_SYMBOLS = 5_000
 
 
 async def search_project(
@@ -74,11 +86,93 @@ async def search_project(
         )
 
     if mode == "vector":
-        return rank_hits(vector_hits, source="vector", limit=limit)
+        return rank_hits(
+            vector_hits,
+            source="vector",
+            limit=limit,
+            min_score=settings.retrieval_min_score,
+        )
     if mode == "keyword":
-        return rank_hits(keyword_hits, source="keyword", limit=limit)
-    return reciprocal_rank_fusion(
-        vector_hits, keyword_hits, limit=limit
+        return rank_hits(
+            keyword_hits,
+            source="keyword",
+            limit=limit,
+            min_score=settings.retrieval_min_score,
+        )
+    fused = fuse(
+        vector_hits,
+        keyword_hits,
+        strategy=settings.retrieval_fusion,
+        limit=candidate_limit,
+        vector_weight=settings.retrieval_vector_weight,
+        keyword_weight=settings.retrieval_keyword_weight,
+        min_score=settings.retrieval_min_score,
+    )
+    if settings.retrieval_symbol_boost or settings.retrieval_rerank:
+        mentioned = symbol_mentions(
+            text, await _project_symbols(session, project_id)
+        )
+        if settings.retrieval_symbol_boost:
+            fused = boost_symbol_hits(fused, mentioned)
+        if settings.retrieval_rerank:
+            fused = rerank(fused, query=text, mentions=mentioned)
+    return fused[:limit]
+
+
+async def _project_symbols(
+    session: AsyncSession, project_id: uuid.UUID
+) -> list[str]:
+    """Distinct symbol names indexed for this project, for query matching."""
+    rows = await session.scalars(
+        select(DocumentChunk.symbol_name)
+        .where(
+            DocumentChunk.project_id == project_id,
+            DocumentChunk.symbol_name.is_not(None),
+        )
+        .distinct()
+        .limit(MAX_SYMBOLS)
+    )
+    return [name for name in rows if name]
+
+
+async def search_project_with_coverage(
+    session: AsyncSession,
+    project_id: uuid.UUID,
+    *,
+    query: str,
+    mode: str,
+    limit: int,
+    filters: SearchFilters,
+    embedding_client: ModelServerClient,
+    settings: Settings,
+) -> CoverageResult:
+    """Single pass, then budgeted follow-ups for uncovered parts of the query.
+
+    Reuses :func:`search_project` for every request, so modes, filters, project
+    isolation and fusion behave exactly as they do on the single-pass path.
+    """
+
+    async def search(text: str, cap: int) -> list[RetrievedChunk]:
+        return await search_project(
+            session,
+            project_id,
+            query=text,
+            mode=mode,
+            limit=cap,
+            filters=filters,
+            embedding_client=embedding_client,
+            settings=settings,
+        )
+
+    return await retrieve_with_coverage(
+        search,
+        query,
+        limit=limit,
+        max_rounds=settings.chat_coverage_max_rounds,
+        max_followups=settings.chat_coverage_max_followups,
+        max_chunks=settings.chat_coverage_max_chunks,
+        max_documents=settings.chat_coverage_max_documents,
+        deadline_ms=settings.chat_coverage_deadline_ms,
     )
 
 

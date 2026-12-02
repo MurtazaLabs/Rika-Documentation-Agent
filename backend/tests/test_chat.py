@@ -176,24 +176,30 @@ async def test_chat_removes_invented_citations(
     assert body["citations"][0]["marker"] == "S1"
 
 
-async def test_chat_without_evidence_skips_the_model(
+async def test_chat_without_evidence_still_answers_from_general_knowledge(
     client: AsyncClient,
     chat: FakeChatClient,
 ) -> None:
+    """No retrieved evidence is not a reason to refuse the question."""
     project_id = await create_project(client)
+    chat.response = (
+        "This project's files do not mention the archive path. "
+        "Suggestion (general knowledge, not from this project's files): "
+        "validate it where the archive is extracted."
+    )
 
     response = await client.post(
         f"/api/v1/projects/{project_id}/chat",
-        json={"message": "Where is the archive path validated?"},
+        json={"message": "Where should the archive path be validated?"},
     )
 
     assert response.status_code == 200, response.text
     body = response.json()
+    assert len(chat.calls) == 1
+    assert body["answer"] == chat.response
     assert body["grounded"] is False
     assert body["citations"] == []
-    assert body["warnings"] == ["insufficient_evidence"]
-    assert "couldn't find enough evidence" in body["answer"]
-    assert chat.calls == []
+    assert body["warnings"] == ["no_project_evidence"]
 
     detail = await client.get(f"/api/v1/conversations/{body['conversation_id']}")
     assert len(detail.json()["messages"]) == 2
@@ -680,3 +686,87 @@ async def test_conversation_list_is_scoped_and_delete_cascades(
     assert (
         await client.get(f"/api/v1/conversations/{conversation_b}")
     ).status_code == 200
+
+
+def test_chat_turn_logs_stage_durations_without_document_text(caplog) -> None:
+    import logging
+    import uuid
+    from types import SimpleNamespace
+
+    from app.services import chat_service
+
+    prepared = chat_service.PreparedChat(
+        project_id=uuid.uuid4(),
+        question="how does it work?",
+        conversation=SimpleNamespace(id=uuid.uuid4()),
+        created_conversation=False,
+        history=[],
+        messages=[],
+        sources=[SimpleNamespace(text="SECRET_DOCUMENT_BODY", label="S1")],
+        intelligence=[],
+        retrieval_ms=12.5,
+        prompt_ms=3.0,
+    )
+
+    with caplog.at_level(logging.INFO, logger=chat_service.__name__):
+        chat_service._log_turn(
+            prepared,
+            citations=[{"marker": "S1"}],
+            warnings=["insufficient_evidence"],
+            generation_ms=40.0,
+            streamed=False,
+        )
+
+    message = caplog.text
+    assert "retrieval_ms=12.5" in message
+    assert "prompt_ms=3.0" in message
+    assert "generation_ms=40.0" in message
+    assert "total_ms=55.5" in message
+    assert "chunks=1" in message
+    assert "SECRET_DOCUMENT_BODY" not in message
+
+
+async def test_chat_with_coverage_enabled_runs_the_followup_pass(
+    client: AsyncClient,
+    session_factory: async_sessionmaker[AsyncSession],
+    chat: FakeChatClient,
+    app_settings,
+    caplog,
+) -> None:
+    import logging
+
+    from app.config import get_settings
+    from app.main import app
+
+    project_id = await create_project(client)
+    await add_chunk(
+        session_factory,
+        project_id,
+        "docs/voice.md",
+        "The voice pipeline streams audio frames from the microphone.",
+        content_type="document",
+        language=None,
+        symbol_name=None,
+    )
+    await add_chunk(
+        session_factory,
+        project_id,
+        "docs/events.md",
+        "The event system publishes typed events to subscribers.",
+        content_type="document",
+        language=None,
+        symbol_name=None,
+    )
+    app.dependency_overrides[get_settings] = lambda: app_settings.model_copy(
+        update={"chat_coverage_enabled": True}
+    )
+
+    with caplog.at_level(logging.INFO, logger="app.services.chat_service"):
+        response = await client.post(
+            f"/api/v1/projects/{project_id}/chat",
+            json={"message": "How does the voice pipeline interact with the event system?"},
+        )
+
+    assert response.status_code == 200, response.text
+    assert "coverage_rounds=" in caplog.text
+    assert "coverage_rounds=0" not in caplog.text

@@ -20,7 +20,7 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-line text-center",
+        "motion-scale-in flex flex-col items-center justify-center rounded-2xl border border-dashed border-line text-center",
         compact ? "px-5 py-8" : "px-6 py-14",
         className,
       )}
@@ -30,7 +30,7 @@ export function EmptyState({
           {icon}
         </div>
       ) : null}
-      <p className="text-sm font-medium text-parchment">{title}</p>
+      <p className="text-sm font-medium text-foreground">{title}</p>
       {description ? (
         <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted">{description}</p>
       ) : null}

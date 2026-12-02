@@ -97,12 +97,12 @@ export function SourceViewer({
         <div className="flex w-full items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             {preview.data?.language ? (
-              <Badge mono tone="copper">
+              <Badge mono tone="accent">
                 {preview.data.language}
               </Badge>
             ) : null}
             {preview.data ? (
-              <Badge tone={preview.data.source === "file" ? "sage" : "gold"}>
+              <Badge tone={preview.data.source === "file" ? "success" : "warning"}>
                 {preview.data.source === "file"
                   ? "original text"
                   : preview.data.source === "chunks"
@@ -135,7 +135,7 @@ export function SourceViewer({
           <Skeleton className="h-64 w-full" />
         </div>
       ) : preview.isError ? (
-        <div className="flex items-center gap-2 rounded-xl border border-rose/30 bg-rose/10 px-4 py-3 text-xs text-rose">
+        <div className="flex items-center gap-2 rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-xs text-danger">
           <FileWarning className="h-4 w-4 shrink-0" />
           {preview.error instanceof Error
             ? preview.error.message
@@ -144,7 +144,7 @@ export function SourceViewer({
       ) : preview.data ? (
         <div className="space-y-3">
           {preview.data.message ? (
-            <p className="flex items-start gap-2 rounded-xl border border-gold/25 bg-gold/5 px-3.5 py-2.5 text-[11px] leading-relaxed text-gold">
+            <p className="flex items-start gap-2 rounded-xl border border-warning/25 bg-warning/5 px-3.5 py-2.5 text-[11px] leading-relaxed text-warning">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               {preview.data.message}
             </p>
@@ -152,7 +152,7 @@ export function SourceViewer({
 
           {preview.data.content ? (
             preview.data.source === "file" ? (
-              <div className="overflow-hidden rounded-xl border border-line bg-[#0d0c0b]">
+              <div className="overflow-hidden rounded-xl border border-line bg-canvas">
                 <div className="flex items-center justify-between border-b border-line/70 px-3 py-2 text-[10px] text-faint">
                   <span className="inline-flex items-center gap-1.5">
                     <WrapText className="h-3 w-3" />
@@ -164,7 +164,7 @@ export function SourceViewer({
                       : ""}
                   </span>
                   {preview.data.truncated ? (
-                    <span className="text-gold">preview truncated</span>
+                    <span className="text-warning">preview truncated</span>
                   ) : null}
                 </div>
                 <div className="max-h-[52vh] overflow-auto">
@@ -180,14 +180,14 @@ export function SourceViewer({
                           key={lineNumber}
                           className={
                             active
-                              ? "flex bg-copper/10 px-3 text-parchment"
-                              : "flex px-3 text-[#d8d0c4]"
+                              ? "flex border-l-2 border-accent bg-accent/[0.09] px-3 text-foreground"
+                              : "flex border-l-2 border-transparent px-3 text-foreground/85"
                           }
                         >
                           <span
                             className={
                               active
-                                ? "mr-4 w-10 shrink-0 select-none text-right text-copper"
+                                ? "mr-4 w-10 shrink-0 select-none text-right text-accent"
                                 : "mr-4 w-10 shrink-0 select-none text-right text-faint/70"
                             }
                           >
@@ -214,8 +214,8 @@ export function SourceViewer({
                 ) : null}
               </div>
             ) : (
-              <div className="max-h-[52vh] overflow-auto rounded-xl border border-line bg-[#0d0c0b] p-4">
-                <pre className="whitespace-pre-wrap break-words font-mono text-[11.5px] leading-[1.75] text-[#d8d0c4]">
+              <div className="max-h-[52vh] overflow-auto rounded-xl border border-line bg-canvas p-4">
+                <pre className="whitespace-pre-wrap break-words font-mono text-[11.5px] leading-[1.75] text-foreground/85">
                   {preview.data.content}
                 </pre>
               </div>

@@ -37,9 +37,9 @@ const ICONS = {
 };
 
 const TONES = {
-  success: "border-sage/30 text-sage",
-  error: "border-rose/30 text-rose",
-  info: "border-blue/30 text-blue",
+  success: "border-success/30 text-success",
+  error: "border-danger/30 text-danger",
+  info: "border-info/30 text-info",
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -75,13 +75,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={item.id}
               role="status"
               className={cn(
-                "pointer-events-auto flex items-start gap-3 rounded-xl border bg-surface/95 px-4 py-3 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9)] backdrop-blur animate-[fade-up_180ms_ease-out]",
+                "motion-toast-in pointer-events-auto flex items-start gap-3 rounded-xl border bg-surface/95 px-4 py-3 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9)] backdrop-blur",
                 TONES[item.tone],
               )}
             >
               <Icon className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-medium text-parchment">{item.title}</p>
+                <p className="text-xs font-medium text-foreground">{item.title}</p>
                 {item.description ? (
                   <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
                     {item.description}
@@ -91,7 +91,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 onClick={() => dismiss(item.id)}
-                className="rounded p-0.5 text-faint transition-colors hover:text-parchment"
+                className="rounded p-0.5 text-faint transition-colors hover:text-foreground"
                 aria-label="Dismiss notification"
               >
                 <X className="h-3.5 w-3.5" />

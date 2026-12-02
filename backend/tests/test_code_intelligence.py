@@ -401,3 +401,101 @@ def test_chunk_code_without_symbols_falls_back_to_line_chunks() -> None:
     assert drafts[-1].end_line == 30
     for draft in drafts:
         assert 1 <= draft.start_line <= draft.end_line <= 30
+
+
+def test_chunk_code_folds_leading_comment_into_its_definition() -> None:
+    lines = [
+        "import os",
+        "",
+        "# ------------------------------------------------------------------",
+        "# PDF handling",
+        "# ------------------------------------------------------------------",
+        "def parse_pdf(path):",
+        "    return path.read_bytes()",
+        "",
+        "# ------------------------------------------------------------------",
+        "# Word handling",
+        "# ------------------------------------------------------------------",
+        "def parse_docx(path):",
+        "    return path.read_bytes()",
+    ]
+    source = "\n".join(lines)
+    analysis = analyze_code("python", source, "parsers.py")
+
+    drafts = chunk_code(source, analysis, max_chars=400, overlap_chars=20)
+
+    # A symbol-less fragment that repeats the definition's words must not exist:
+    # it competes with the definition it introduces and can outrank it.
+    header = next(draft for draft in drafts if draft.symbol_name == "parse_pdf")
+    assert header.start_line == 3
+    assert "PDF handling" in header.text
+    assert [d for d in drafts if d.symbol_name is None and "PDF handling" in d.text] == []
+
+    # Imports are code, not a caption: they keep their own chunk.
+    assert any(d.symbol_name is None and "import os" in d.text for d in drafts)
+
+
+def _code_chunks(source: str, *, max_chars: int, overlap: int = 40):
+    analysis = analyze_code("python", source, "sample.py")
+    return chunk_code(source, analysis, max_chars=max_chars, overlap_chars=overlap)
+
+
+def test_code_chunks_never_exceed_the_budget_with_a_comment_block() -> None:
+    # A leading comment block must not be added on top of a full chunk: the
+    # budget is what the embedding model and citations rely on.
+    comment = ["# " + "separator " * 8 for _ in range(20)]
+    body = ["def long_function(values):"] + [
+        f"    total += values[{index}]  # keep this line long enough to fill a chunk"
+        for index in range(40)
+    ] + ["    return total"]
+    source = "\n".join(comment + body)
+
+    for max_chars in (200, 300, 600, 1200):
+        drafts = _code_chunks(source, max_chars=max_chars)
+        assert drafts
+        assert all(len(draft.text) <= max_chars for draft in drafts), max_chars
+        # The comment is never left behind as its own symbol-less chunk.
+        assert all(draft.symbol_name is not None for draft in drafts), max_chars
+
+
+def test_comment_prefix_does_not_move_the_definition_split() -> None:
+    body = ["def big(values):"] + [
+        f"    total += values[{index}]" + "x" * 80 for index in range(30)
+    ] + ["    return total"]
+    plain = "\n".join(["import os", ""] + body)
+    commented = "\n".join(["import os", "", "# header line", "# second line", ""] + body)
+
+    plain_parts = [
+        (draft.start_line, draft.end_line)
+        for draft in _code_chunks(plain, max_chars=300)
+        if draft.symbol_name == "big"
+    ]
+    commented_parts = [
+        (draft.start_line, draft.end_line)
+        for draft in _code_chunks(commented, max_chars=300)
+        if draft.symbol_name == "big"
+    ]
+
+    assert len(plain_parts) == len(commented_parts) > 1
+    # Every part ends where it would without the comment (shifted by the three
+    # added lines); only the first part starts earlier, at the comment.
+    assert [end for _, end in commented_parts] == [end + 3 for _, end in plain_parts]
+    assert [start for start, _ in commented_parts[1:]] == [
+        start + 3 for start, _ in plain_parts[1:]
+    ]
+    assert commented_parts[0][0] == 3
+
+
+def test_comment_prefix_is_omitted_when_no_room_remains() -> None:
+    # 288 characters: one part, less room than the comment needs.
+    filler = "    y = '" + "z" * 268 + "'"
+    source = "\n".join(["# a header comment", "def tight():", filler])
+
+    drafts = _code_chunks(source, max_chars=300)
+
+    assert all(len(draft.text) <= 300 for draft in drafts)
+    (tight,) = [draft for draft in drafts if draft.symbol_name == "tight"]
+    # The body already fills the budget, so the comment is dropped instead of
+    # overflowing the chunk.
+    assert tight.start_line == 2
+    assert "a header comment" not in tight.text

@@ -98,7 +98,55 @@ export default function ConversationsPage() {
             Open a project
           </Link>
         }
-      />
+      >
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {[
+            {
+              label: "Threads",
+              value: conversations.data ? String(conversations.data.total) : "—",
+              hint: "stored on this machine",
+            },
+            {
+              label: "Messages",
+              value: conversations.data
+                ? String(
+                    (conversations.data.items ?? []).reduce(
+                      (sum, item) => sum + item.message_count,
+                      0,
+                    ),
+                  )
+                : "—",
+              hint: "questions and answers",
+            },
+            {
+              label: "Projects",
+              value: conversations.data
+                ? String(
+                    new Set(
+                      (conversations.data.items ?? []).map(
+                        (item) => item.project_id,
+                      ),
+                    ).size,
+                  )
+                : "—",
+              hint: "represented in the list",
+            },
+          ].map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-xl border border-line/80 bg-surface/50 px-3.5 py-3 transition-colors duration-200 hover:border-line-strong"
+            >
+              <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-faint">
+                {stat.label}
+              </p>
+              <p className="mt-1.5 font-serif text-xl leading-none tracking-[-0.02em] text-foreground">
+                {stat.value}
+              </p>
+              <p className="mt-1 text-[10px] text-muted">{stat.hint}</p>
+            </div>
+          ))}
+        </div>
+      </PageHeader>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 flex-col gap-2 sm:max-w-xl sm:flex-row">
@@ -190,7 +238,11 @@ export default function ConversationsPage() {
               const project = projectById.get(conversation.project_id);
               return (
                 <li key={conversation.id}>
-                  <div className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2/40 sm:px-5">
+                  <div className="group relative flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2/40 sm:px-5">
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-3 left-0 w-[2px] rounded-full bg-accent/0 transition-colors group-hover:bg-accent/60"
+                    />
                     {project ? (
                       <ProjectAvatar name={project.name} size="md" />
                     ) : (
@@ -202,7 +254,7 @@ export default function ConversationsPage() {
                       href={`/projects/${conversation.project_id}/chat?conversation=${conversation.id}`}
                       className="min-w-0 flex-1"
                     >
-                      <p className="truncate text-[13px] font-medium text-parchment">
+                      <p className="truncate text-[13px] font-medium text-foreground">
                         {conversationTitle(conversation.title)}
                       </p>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-faint">
@@ -215,12 +267,12 @@ export default function ConversationsPage() {
                         <span>{relativeTime(conversation.updated_at)}</span>
                       </p>
                     </Link>
-                    <Badge tone="neutral" className="hidden sm:inline-flex">
-                      {relativeTime(conversation.updated_at)}
+                    <Badge tone="neutral" mono className="hidden sm:inline-flex">
+                      {pluralize(conversation.message_count, "message")}
                     </Badge>
                     <Link
                       href={`/projects/${conversation.project_id}/chat?conversation=${conversation.id}`}
-                      className="hidden h-8 items-center gap-1 rounded-lg border border-line px-2.5 text-[10px] text-muted transition-colors hover:border-line-strong hover:text-parchment sm:inline-flex"
+                      className="hidden h-8 items-center gap-1 rounded-lg border border-line px-2.5 text-[10px] text-muted transition-colors hover:border-line-strong hover:text-foreground sm:inline-flex"
                     >
                       Open <ArrowUpRight className="h-3 w-3" />
                     </Link>

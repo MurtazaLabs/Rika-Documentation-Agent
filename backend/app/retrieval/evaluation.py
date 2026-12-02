@@ -118,6 +118,33 @@ def precision_at_k(
     return relevant / len(top)
 
 
+def expected_ranks(
+    results: Sequence[Truth], expected: Sequence[ExpectedEvidence]
+) -> list[dict[str, Any]]:
+    """Best rank of each expected item across a (deep) result list.
+
+    ``rank`` is 0 when the item is absent entirely. This is the diagnostic
+    that separates "never retrieved" from "retrieved but ranked low", which
+    recall alone cannot distinguish.
+    """
+    ranks: list[dict[str, Any]] = []
+    for evidence in expected:
+        rank = 0
+        for index, result in enumerate(results, start=1):
+            if evidence_matches(result, evidence):
+                rank = index
+                break
+        ranks.append(
+            {
+                "file_path": evidence.file_path,
+                "symbol_name": evidence.symbol_name,
+                "page_number": evidence.page_number,
+                "rank": rank,
+            }
+        )
+    return ranks
+
+
 def citation_is_correct(result: Truth) -> bool:
     """Whether a result carries the citation fields its content type needs.
 

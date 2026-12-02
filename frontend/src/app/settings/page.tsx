@@ -21,6 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DependencyRow, ReadinessPill } from "@/components/ui/status";
 import { PageHeader } from "@/components/ui/page-header";
 import { API_BASE } from "@/lib/api";
+import { StartWorkerButton } from "@/components/projects/start-worker-button";
 import { useReadiness, useSettings } from "@/hooks/use-api";
 import { errorMessage, pluralize } from "@/lib/utils";
 
@@ -39,8 +40,8 @@ function Row({
       <dd
         className={
           mono
-            ? "max-w-[60%] break-all text-right font-mono text-[10px] text-parchment"
-            : "max-w-[60%] text-right text-[11px] text-parchment"
+            ? "max-w-[60%] break-all text-right font-mono text-[10px] text-foreground"
+            : "max-w-[60%] text-right text-[11px] text-foreground"
         }
       >
         {value ?? "—"}
@@ -70,7 +71,7 @@ function ModelCard({
     <Card>
       <CardHeader>
         <div className="flex items-start gap-3">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-2/60 text-copper">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-2/60 text-accent">
             {icon}
           </span>
           <div className="min-w-0">
@@ -80,9 +81,21 @@ function ModelCard({
             </p>
           </div>
         </div>
-        <Badge tone={healthy === false ? "rose" : healthy ? "sage" : "neutral"}>
-          {healthy === false ? "offline" : healthy ? "online" : "unknown"}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={
+              healthy === false
+                ? "h-1.5 w-1.5 rounded-full bg-danger"
+                : healthy
+                  ? "h-1.5 w-1.5 rounded-full bg-success"
+                  : "h-1.5 w-1.5 rounded-full bg-faint"
+            }
+          />
+          <Badge tone={healthy === false ? "danger" : healthy ? "success" : "neutral"}>
+            {healthy === false ? "offline" : healthy ? "online" : "unknown"}
+          </Badge>
+        </div>
       </CardHeader>
       <CardContent>
         <dl>
@@ -103,7 +116,7 @@ export default function SettingsPage() {
     return (
       <div className="space-y-6">
         <Skeleton className="h-24 w-full" />
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {[0, 1, 2, 3].map((index) => (
             <Skeleton key={index} className="h-64 w-full" />
           ))}
@@ -126,9 +139,12 @@ export default function SettingsPage() {
   const data = settings.data;
   const checks = readiness.data?.checks ?? [];
   const chatCheck = checks.find((check) => check.name === "chat_model");
+  const workerCheck = checks.find((check) => check.name === "worker");
   const embeddingCheck = checks.find((check) => check.name === "embedding_model");
+  // The worker has its own row with the start button, so it is not repeated
+  // in the plain check list below.
   const otherChecks = checks.filter(
-    (check) => !["chat_model", "embedding_model"].includes(check.name),
+    (check) => !["chat_model", "embedding_model", "worker"].includes(check.name),
   );
 
   return (
@@ -157,21 +173,30 @@ export default function SettingsPage() {
         }
       />
 
-      <div className="flex items-start gap-3 rounded-2xl border border-gold/25 bg-gold/5 px-4 py-3.5">
-        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+      <div className="flex items-start gap-3 rounded-2xl border border-warning/25 bg-[linear-gradient(120deg,rgba(230,197,143,0.08),rgba(17,24,42,0.55))] px-4 py-3.5">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-warning/30 bg-warning/10">
+          <Lock className="h-3.5 w-3.5 text-warning" />
+        </span>
         <div>
-          <p className="text-xs font-medium text-parchment">
+          <p className="text-xs font-medium text-foreground">
             Read-only by design
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-muted">
-            Change values in <code className="font-mono text-[10px] text-gold">.env</code>{" "}
+            Change values in <code className="font-mono text-[10px] text-warning">.env</code>{" "}
             and restart the API and model servers. Connection strings,
             credentials and CORS origins are never sent to this page.
           </p>
         </div>
       </div>
 
-      <section className="grid gap-4 lg:grid-cols-2">
+      <div className="flex items-center gap-3 pt-1">
+        <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-faint">
+          Models, storage &amp; indexing
+        </p>
+        <span className="h-px flex-1 bg-line/70" />
+      </div>
+
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ModelCard
           title="Chat model"
           icon={<Cpu className="h-4 w-4" />}
@@ -220,7 +245,7 @@ export default function SettingsPage() {
         <Card>
           <CardHeader>
             <div className="flex items-start gap-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-2/60 text-copper">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-2/60 text-accent">
                 <Database className="h-4 w-4" />
               </span>
               <div>
@@ -257,7 +282,7 @@ export default function SettingsPage() {
         <Card>
           <CardHeader>
             <div className="flex items-start gap-3">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-2/60 text-copper">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface-2/60 text-accent">
                 <SlidersHorizontal className="h-4 w-4" />
               </span>
               <div>
@@ -285,7 +310,14 @@ export default function SettingsPage() {
         </Card>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2">
+      <div className="flex items-center gap-3 pt-1">
+        <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-faint">
+          System
+        </p>
+        <span className="h-px flex-1 bg-line/70" />
+      </div>
+
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <div>
@@ -304,6 +336,24 @@ export default function SettingsPage() {
             />
           </CardHeader>
           <CardContent className="px-5 py-2">
+            <div className="flex flex-col gap-3 border-b border-line/60 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-[11px] font-medium text-foreground">
+                  Ingestion worker
+                  <Badge
+                    tone={workerCheck?.status === "ok" ? "success" : "warning"}
+                  >
+                    {workerCheck?.status === "ok" ? "online" : "offline"}
+                  </Badge>
+                </p>
+                <p className="mt-1 text-[10.5px] leading-relaxed text-muted">
+                  {workerCheck?.status === "ok"
+                    ? "Uploads are parsed, chunked and embedded as they arrive."
+                    : "Uploads stay queued until a worker runs. This starts the same process as start-rika.bat."}
+                </p>
+              </div>
+              <StartWorkerButton className="shrink-0" />
+            </div>
             {readiness.isLoading ? (
               <div className="space-y-2 py-2">
                 {[0, 1, 2, 3].map((index) => (

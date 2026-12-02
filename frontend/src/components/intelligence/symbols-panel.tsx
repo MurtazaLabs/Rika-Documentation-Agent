@@ -44,19 +44,19 @@ function SymbolRow({
         aria-current={active ? "true" : undefined}
         className={cn(
           "w-full rounded-lg px-3 py-2.5 text-left transition-colors",
-          active ? "bg-copper/10" : "hover:bg-surface-2/50",
+          active ? "bg-accent/10" : "hover:bg-surface-2/50",
         )}
       >
         <div className="flex items-center gap-2">
           <span
             className={cn(
               "min-w-0 flex-1 truncate font-mono text-[11.5px]",
-              active ? "text-copper" : "text-parchment",
+              active ? "text-accent" : "text-foreground",
             )}
           >
             {hit.qualified_name}
           </span>
-          <Badge mono tone="violet">
+          <Badge mono tone="lavender">
             {hit.symbol_type}
           </Badge>
         </div>
@@ -90,7 +90,7 @@ function DetailView({
   }
   if (query.isError || !query.data) {
     return (
-      <p className="p-4 text-[11px] text-rose">
+      <p className="p-4 text-[11px] text-danger">
         {errorMessage(query.error, "This symbol could not be loaded.")}
       </p>
     );
@@ -103,10 +103,10 @@ function DetailView({
     <div className="space-y-4 p-4">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="min-w-0 break-all font-mono text-[13px] text-parchment">
+          <h3 className="min-w-0 break-all font-mono text-[13px] text-foreground">
             {symbol.qualified_name}
           </h3>
-          <Badge mono tone="violet">
+          <Badge mono tone="lavender">
             {symbol.symbol_type}
           </Badge>
           {symbol.language ? <Badge mono>{symbol.language}</Badge> : null}
@@ -132,7 +132,7 @@ function DetailView({
       </div>
 
       {detail.signature ? (
-        <pre className="overflow-x-auto rounded-lg border border-line/70 bg-[#0d0c0b] px-3 py-2 font-mono text-[10.5px] leading-relaxed text-[#d8d0c4]">
+        <pre className="overflow-x-auto rounded-lg border border-line/70 bg-canvas px-3 py-2 font-mono text-[10.5px] leading-relaxed text-foreground/85">
           {detail.signature}
         </pre>
       ) : null}
@@ -141,12 +141,12 @@ function DetailView({
         <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
           Definition · lines {symbol.start_line}–{symbol.end_line}
         </p>
-        <pre className="mt-1.5 max-h-80 overflow-auto rounded-lg border border-line/70 bg-[#0d0c0b] px-3 py-2 font-mono text-[10.5px] leading-[1.7] text-[#d8d0c4]">
+        <pre className="mt-1.5 max-h-80 overflow-auto rounded-lg border border-line/70 bg-canvas px-3 py-2 font-mono text-[10.5px] leading-[1.7] text-foreground/85">
           {detail.definition || "No source lines were stored for this symbol."}
         </pre>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
             Imports in this file
@@ -160,17 +160,17 @@ function DetailView({
                   key={`${item.reference}:${item.resolved_path ?? ""}`}
                   className="flex flex-wrap items-center gap-1.5 text-[10.5px]"
                 >
-                  <span className="font-mono text-parchment">
+                  <span className="font-mono text-foreground">
                     {item.reference}
                   </span>
                   {item.resolved_path ? (
-                    <Badge tone="sage" mono>
+                    <Badge tone="success" mono>
                       internal
                     </Badge>
                   ) : item.external ? (
                     <Badge mono>external</Badge>
                   ) : (
-                    <Badge tone="gold" mono>
+                    <Badge tone="warning" mono>
                       unresolved
                     </Badge>
                   )}
@@ -211,7 +211,7 @@ function DetailView({
                 key={related.id}
                 type="button"
                 onClick={() => onSelectSymbol(related)}
-                className="rounded-full border border-line bg-surface-2/50 px-2.5 py-1 font-mono text-[10px] text-muted transition-colors hover:border-copper/30 hover:text-parchment"
+                className="rounded-full border border-line bg-surface-2/50 px-2.5 py-1 font-mono text-[10px] text-muted transition-colors hover:border-accent/30 hover:text-foreground"
               >
                 {related.name}
               </button>
@@ -275,7 +275,7 @@ export function SymbolsPanel({ projectId }: { projectId: string }) {
 
   return (
     <div className="space-y-4">
-      <Card className="border-copper/15">
+      <Card className="border-accent/15">
         <CardContent className="p-4">
           <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
@@ -334,7 +334,7 @@ export function SymbolsPanel({ projectId }: { projectId: string }) {
           onRetry={() => void query.refetch()}
         />
       ) : (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)]">
           <Card className="overflow-hidden">
             <CardHeader className="py-3">
               <CardTitle>Matches</CardTitle>

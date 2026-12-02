@@ -17,6 +17,7 @@ import {
 
 import { WorkerWarning } from "@/components/projects/worker-warning";
 import { Badge } from "@/components/ui/badge";
+import { RikaAvatar } from "@/components/ui/brand";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -50,14 +51,15 @@ function Metric({
   loading?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface/70 px-4 py-4">
+    <div className="relative overflow-hidden rounded-2xl border border-line bg-surface/70 px-4 py-4">
+      <div className="absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(141,184,255,0.4),transparent)]" />
       <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-faint">
         {label}
       </p>
       {loading ? (
         <Skeleton className="mt-3 h-7 w-12" />
       ) : (
-        <p className="mt-2 font-serif text-[1.75rem] leading-none tracking-[-0.03em] text-parchment">
+        <p className="mt-2 font-serif text-[1.75rem] leading-none tracking-[-0.03em] text-foreground">
           {value}
         </p>
       )}
@@ -76,10 +78,10 @@ function StatusBreakdown({ documents }: { documents: Document[] }) {
   }, [documents]);
 
   const rows = [
-    { status: "indexed", tone: "sage" as const },
-    { status: "processing", tone: "gold" as const },
-    { status: "pending", tone: "gold" as const },
-    { status: "failed", tone: "rose" as const },
+    { status: "indexed", tone: "success" as const },
+    { status: "processing", tone: "warning" as const },
+    { status: "pending", tone: "warning" as const },
+    { status: "failed", tone: "danger" as const },
   ];
   const total = Math.max(documents.length, 1);
 
@@ -164,14 +166,14 @@ export default function ProjectOverviewPage() {
   return (
     <div className="space-y-5">
       {!documents.isLoading && documentItems.length === 0 ? (
-        <Card className="border-copper/20 bg-[linear-gradient(150deg,rgba(224,161,121,0.08),rgba(19,17,16,0.92)_60%)]">
+        <Card className="border-accent/20 bg-[linear-gradient(150deg,rgba(141,184,255,0.10),rgba(17,24,42,0.94)_62%)]">
           <CardContent className="p-6">
             <div className="flex flex-wrap items-start justify-between gap-5">
               <div className="max-w-xl">
-                <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-copper">
+                <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-accent">
                   Start here
                 </p>
-                <h2 className="mt-2 font-serif text-2xl tracking-[-0.02em] text-parchment">
+                <h2 className="mt-2 font-serif text-2xl tracking-[-0.02em] text-foreground">
                   Give Rika something to read.
                 </h2>
                 <p className="mt-2 text-xs leading-relaxed text-muted">
@@ -203,7 +205,7 @@ export default function ProjectOverviewPage() {
                   "Ask questions and open citations",
                 ].map((step, index) => (
                   <li key={step} className="flex items-center gap-2.5">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full border border-copper/30 font-mono text-[9px] text-copper">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full border border-accent/30 font-mono text-[9px] text-accent">
                       {index + 1}
                     </span>
                     {step}
@@ -215,7 +217,7 @@ export default function ProjectOverviewPage() {
         </Card>
       ) : null}
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric
           label="Files"
           value={String(documents.data?.total ?? 0)}
@@ -250,17 +252,23 @@ export default function ProjectOverviewPage() {
         />
       </section>
 
-      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <div className="space-y-5">
-          <Card className="border-copper/15">
+          <Card className="relative overflow-hidden border-accent/20 bg-[linear-gradient(155deg,rgba(141,184,255,0.09),rgba(17,24,42,0.94)_58%)]">
             <CardContent className="p-5">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-copper" />
-                <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-copper">
-                  Ask this project
-                </p>
+              <div className="flex items-center gap-3">
+                <RikaAvatar size={36} />
+                <div className="min-w-0">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-accent">
+                    Ask Rika
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted">
+                    Scoped to this project&apos;s index.
+                  </p>
+                </div>
+                <Sparkles className="ml-auto h-4 w-4 shrink-0 text-accent/60" />
               </div>
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <div className="mt-3.5 flex flex-col gap-2 sm:flex-row">
                 <input
                   value={question}
                   onChange={(event) => setQuestion(event.target.value)}
@@ -272,7 +280,7 @@ export default function ProjectOverviewPage() {
                   }}
                   placeholder="What does this project do, and where should I start?"
                   aria-label="Ask this project a question"
-                  className="h-11 w-full rounded-xl border border-line bg-canvas/60 px-3.5 text-[13px] text-parchment placeholder:text-faint focus:border-copper/50 focus:outline-none focus:ring-2 focus:ring-copper/15"
+                  className="h-11 w-full rounded-xl border border-line bg-canvas/60 px-3.5 text-[13px] text-foreground placeholder:text-faint focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/15"
                 />
                 <Button
                   variant="primary"
@@ -301,7 +309,7 @@ export default function ProjectOverviewPage() {
               </div>
               <Link
                 href={`/projects/${projectId}/files`}
-                className="inline-flex items-center gap-1 text-[11px] text-copper hover:underline"
+                className="inline-flex items-center gap-1 text-[11px] text-accent hover:underline"
               >
                 All files <ArrowUpRight className="h-3 w-3" />
               </Link>
@@ -339,7 +347,7 @@ export default function ProjectOverviewPage() {
                       >
                         <FileGlyph document={document} />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs text-parchment">
+                          <p className="truncate text-xs text-foreground">
                             {document.original_path}
                           </p>
                           <p className="mt-0.5 text-[10px] text-faint">
@@ -388,8 +396,8 @@ export default function ProjectOverviewPage() {
               <WorkerWarning className="mt-4" />
 
               {failedJobs.length > 0 ? (
-                <div className="mt-4 rounded-xl border border-rose/25 bg-rose/5 p-3">
-                  <p className="text-[11px] font-medium text-rose">
+                <div className="mt-4 rounded-xl border border-danger/25 bg-danger/5 p-3">
+                  <p className="text-[11px] font-medium text-danger">
                     {pluralize(failedJobs.length, "job")} failed
                   </p>
                   <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-muted">
@@ -398,7 +406,7 @@ export default function ProjectOverviewPage() {
                   </p>
                   <Link
                     href={`/projects/${projectId}/files`}
-                    className="mt-2 inline-block text-[10px] text-copper hover:underline"
+                    className="mt-2 inline-block text-[10px] text-accent hover:underline"
                   >
                     Review jobs →
                   </Link>
@@ -440,9 +448,9 @@ export default function ProjectOverviewPage() {
                         href={`/projects/${projectId}/chat?conversation=${conversation.id}`}
                         className="flex items-start gap-2.5 rounded-lg px-3 py-2.5 transition-colors hover:bg-surface-2/50"
                       >
-                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-copper/70" />
+                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/70" />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-xs text-parchment">
+                          <p className="truncate text-xs text-foreground">
                             {conversationTitle(conversation.title)}
                           </p>
                           <p className="mt-0.5 text-[10px] text-faint">
@@ -458,7 +466,7 @@ export default function ProjectOverviewPage() {
               <div className="border-t border-line/60 px-3 pb-1 pt-3">
                 <Link
                   href={`/projects/${projectId}/chat`}
-                  className="inline-flex items-center gap-1 text-[11px] text-copper hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] text-accent hover:underline"
                 >
                   <CheckCircle2 className="h-3 w-3" />
                   Start a new conversation

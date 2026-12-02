@@ -189,6 +189,75 @@
           "file_path": "backend/app/api/v1/router.py"
         }
       ]
+    },
+    {
+      "id": "ref-rika-filename",
+      "kind": "reference",
+      "reference": "hybrid.py",
+      "notes": "Exact filename; unique in the repository.",
+      "expected": [
+        {
+          "file_path": "backend/app/retrieval/hybrid.py"
+        }
+      ]
+    },
+    {
+      "id": "ref-rika-path",
+      "kind": "reference",
+      "reference": "backend/app/ingestion/archive.py",
+      "expected": [
+        {
+          "file_path": "backend/app/ingestion/archive.py"
+        }
+      ]
+    },
+    {
+      "id": "ref-rika-alias",
+      "kind": "reference",
+      "reference": "chat service",
+      "notes": "Normalised alias of chat_service.py (separators become spaces).",
+      "expected": [
+        {
+          "file_path": "backend/app/services/chat_service.py"
+        }
+      ]
+    },
+    {
+      "id": "ref-rika-path-suffix",
+      "kind": "reference",
+      "reference": "services/retrieval_service.py",
+      "notes": "Path suffix names a tail of the stored path.",
+      "expected": [
+        {
+          "file_path": "backend/app/services/retrieval_service.py"
+        }
+      ]
+    },
+    {
+      "id": "ref-rika-title",
+      "kind": "reference",
+      "reference": "Rika Project Plan",
+      "notes": "Document title taken from the first Markdown heading.",
+      "expected": [
+        {
+          "file_path": "docs/rika-project-plan.md"
+        }
+      ]
+    },
+    {
+      "id": "ref-rika-ambiguous",
+      "kind": "reference",
+      "reference": "page.tsx",
+      "expect_state": "ambiguous",
+      "expected": [],
+      "notes": "Several frontend pages share the filename; must report candidates, never guess."
+    },
+    {
+      "id": "ref-rika-unresolved",
+      "kind": "reference",
+      "reference": "the kubernetes autoscaling manifest",
+      "expect_state": "unresolved",
+      "expected": []
     }
   ]
 }

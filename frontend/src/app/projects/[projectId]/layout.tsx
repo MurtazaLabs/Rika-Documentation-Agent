@@ -92,7 +92,7 @@ export default function ProjectWorkspaceLayout({
   const tabBar = (
     <nav
       aria-label="Project sections"
-      className="scrollbar-none -mb-px flex gap-1 overflow-x-auto border-b border-line/70"
+      className="scrollbar-none flex gap-1 overflow-x-auto rounded-xl border border-line/70 bg-surface/60 p-1"
     >
       {TABS.map((tab) => {
         const href = tab.segment ? `${base}/${tab.segment}` : base;
@@ -107,23 +107,20 @@ export default function ProjectWorkspaceLayout({
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative inline-flex items-center gap-2 whitespace-nowrap px-3.5 py-3 text-[12px] transition-colors",
+              "relative inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-[12px] transition-colors",
               active
-                ? "text-parchment"
-                : "text-muted hover:text-parchment",
+                ? "bg-surface-2 text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                : "text-muted hover:bg-surface-2/50 hover:text-foreground",
             )}
           >
             <Icon
               className={cn(
                 "h-3.5 w-3.5",
-                active ? "text-copper" : "text-faint",
+                active ? "text-accent" : "text-faint",
               )}
               strokeWidth={1.7}
             />
             {tab.label}
-            {active ? (
-              <span className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-copper" />
-            ) : null}
           </Link>
         );
       })}
@@ -136,10 +133,10 @@ export default function ProjectWorkspaceLayout({
         <div className="flex min-w-0 items-start gap-4">
           <ProjectAvatar name={data.name} size="lg" className="mt-0.5" />
           <div className="min-w-0">
-            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-copper">
+            <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-accent">
               Project
             </p>
-            <h1 className="mt-1.5 truncate font-serif text-[2rem] leading-none tracking-[-0.03em] text-parchment md:text-[2.5rem]">
+            <h1 className="mt-1.5 truncate font-serif text-[2rem] leading-none tracking-[-0.03em] text-foreground md:text-[2.5rem]">
               {data.name}
             </h1>
             <p className="mt-2 max-w-2xl text-[12.5px] leading-relaxed text-muted">

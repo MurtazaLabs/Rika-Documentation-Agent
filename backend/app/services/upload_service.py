@@ -412,6 +412,11 @@ async def _replace_contents(
         )
     )
     await session.flush()
+    # ``updated_at`` is produced by the database (``onupdate=func.now()``), so
+    # the UPDATE expires it. Load it here, inside the session, or serialising
+    # the document in the route triggers a lazy refresh outside the async
+    # greenlet and raises MissingGreenlet.
+    await session.refresh(document, ["updated_at"])
     return document
 
 

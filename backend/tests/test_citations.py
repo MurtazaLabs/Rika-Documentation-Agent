@@ -130,11 +130,37 @@ def test_context_budget_assigns_markers_only_to_included_sources() -> None:
     second = make_hit("b" * 3000)
     third = make_hit("c" * 300)
     context, sources = build_context(
-        [first, second, third], max_chars=900
+        [first, second, third], max_chars=1200
     )
 
+    # The oversized second source is skipped, so the third takes marker S2:
+    # markers name what the model was actually shown.
+    assert [source.marker for source in sources] == ["S1", "S2"]
+    assert sources[1].hit is third
+    assert "S3" not in context
+
+
+def test_context_skips_an_oversized_source_instead_of_stopping() -> None:
+    first = make_hit("a" * 300)
+    oversized = make_hit("b" * 3000)
+    last = make_hit("c" * 300)
+
+    _context, sources = build_context([first, oversized, last], max_chars=1200)
+
+    assert [source.marker for source in sources] == ["S1", "S2"]
+    assert sources[0].hit is first
+    assert sources[1].hit is last
+
+
+def test_context_stops_after_too_many_skipped_sources() -> None:
+    first = make_hit("a" * 300)
+    oversized = [make_hit("b" * 3000) for _ in range(5)]
+    last = make_hit("c" * 300)
+
+    _context, sources = build_context([first, *oversized, last], max_chars=1200)
+
+    # Four skips is the cap, so selection gives up rather than walking the list.
     assert [source.marker for source in sources] == ["S1"]
-    assert "S2" not in context
 
 
 def test_prompt_keeps_rules_in_system_message_and_context_last() -> None:

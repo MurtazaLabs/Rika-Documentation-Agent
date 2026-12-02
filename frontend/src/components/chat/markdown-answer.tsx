@@ -40,8 +40,9 @@ export function MarkdownAnswer({
                   <button
                     type="button"
                     onClick={() => onCitationClick(citation)}
-                    className="mx-0.5 inline-flex translate-y-[-1px] items-center rounded border border-copper/30 bg-copper/10 px-1 py-0 align-baseline font-mono text-[9px] leading-4 text-copper transition-colors hover:border-copper/60 hover:bg-copper/20"
-                    title={`${citation.file_path} · ${citation.marker}`}
+                    className="mx-0.5 inline-flex -translate-y-px items-center rounded-full border border-accent/30 bg-accent/15 px-1.5 align-baseline font-mono text-[9px] leading-4 text-accent transition-colors hover:border-accent/60 hover:bg-accent/25 hover:text-accent-strong"
+                    title={`${citation.file_path} · ${citation.marker} — open the source`}
+                    aria-label={`Open source ${citation.marker}: ${citation.filename}`}
                   >
                     {children}
                   </button>

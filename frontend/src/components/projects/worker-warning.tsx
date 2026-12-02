@@ -2,6 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 
+import { StartWorkerButton } from "@/components/projects/start-worker-button";
 import { useReadiness } from "@/hooks/use-api";
 import { cn } from "@/lib/utils";
 
@@ -20,26 +21,22 @@ export function WorkerWarning({ className }: { className?: string }) {
     <div
       role="alert"
       className={cn(
-        "flex items-start gap-2.5 rounded-xl border border-gold/30 bg-gold/5 p-3",
+        "flex flex-wrap items-start gap-2.5 rounded-xl border border-warning/30 bg-warning/5 p-3",
         className,
       )}
     >
-      <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
-      <div className="min-w-0">
-        <p className="text-[11px] font-medium text-parchment">
+      <CircleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-medium text-foreground">
           Indexing worker is offline
         </p>
         <p className="mt-1 text-[10px] leading-relaxed text-muted">
           Uploads are stored but stay <span className="font-mono">queued</span>:
           parsing, chunking and embeddings only run while a Celery worker is
-          running. Start one in{" "}
-          <span className="font-mono">backend/</span> with{" "}
-          <span className="font-mono">
-            python -m celery -A app.workers.celery_app worker
-          </span>
-          .
+          running.
         </p>
       </div>
+      <StartWorkerButton className="shrink-0" />
     </div>
   );
 }

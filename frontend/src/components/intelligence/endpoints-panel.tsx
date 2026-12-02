@@ -16,12 +16,12 @@ const METHODS = ["all", "GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
 type Method = (typeof METHODS)[number];
 
-const METHOD_TONES: Record<string, "blue" | "sage" | "gold" | "rose" | "violet" | "neutral"> = {
-  GET: "blue",
-  POST: "sage",
-  PUT: "gold",
-  PATCH: "violet",
-  DELETE: "rose",
+const METHOD_TONES: Record<string, "info" | "success" | "warning" | "danger" | "lavender" | "neutral"> = {
+  GET: "info",
+  POST: "success",
+  PUT: "warning",
+  PATCH: "lavender",
+  DELETE: "danger",
 };
 
 export function EndpointsPanel({ projectId }: { projectId: string }) {
@@ -86,7 +86,7 @@ export function EndpointsPanel({ projectId }: { projectId: string }) {
             <button
               type="button"
               onClick={() => setFilter("")}
-              className="inline-flex items-center gap-1 self-start text-[10px] text-faint hover:text-parchment sm:self-auto"
+              className="inline-flex items-center gap-1 self-start text-[10px] text-faint hover:text-foreground sm:self-auto"
             >
               <X className="h-3 w-3" /> Clear
             </button>
@@ -130,7 +130,7 @@ export function EndpointsPanel({ projectId }: { projectId: string }) {
                     <Badge mono tone={METHOD_TONES[flow.method] ?? "neutral"}>
                       {flow.method}
                     </Badge>
-                    <span className="min-w-0 flex-1 break-all font-mono text-[11.5px] text-parchment">
+                    <span className="min-w-0 flex-1 break-all font-mono text-[11.5px] text-foreground">
                       {flow.path}
                     </span>
                     {flow.framework ? <Badge mono>{flow.framework}</Badge> : null}

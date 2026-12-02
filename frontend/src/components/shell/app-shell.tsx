@@ -16,7 +16,7 @@ import {
   X,
 } from "lucide-react";
 
-import { RikaWordmark } from "@/components/ui/brand";
+import { RikaAvatar, RikaWordmark } from "@/components/ui/brand";
 import { buttonClasses } from "@/components/ui/button";
 import { ProjectAvatar } from "@/components/ui/project-avatar";
 import { ReadinessPill, StatusDot } from "@/components/ui/status";
@@ -36,9 +36,19 @@ const NAV_ITEMS = [
   { href: "/settings", label: "Settings", icon: Settings2, exact: false },
 ];
 
+const SIDEBAR_WIDTH = "lg:pl-[268px]";
+
 function isActive(pathname: string, href: string, exact: boolean) {
   if (exact) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** The live state of the machine, phrased the way the footer card needs it. */
+function readinessLabel(status: string | undefined) {
+  if (!status) return { label: "Offline", detail: "The API is not answering yet." };
+  if (status === "ready") return { label: "Systems nominal", detail: "Everything is answering." };
+  if (status === "degraded") return { label: "Degraded", detail: "Some dependencies are down." };
+  return { label: "Unavailable", detail: "The API is not answering." };
 }
 
 function SidebarContent({
@@ -53,18 +63,19 @@ function SidebarContent({
   onNavigate?: () => void;
 }) {
   const readiness = useReadiness();
+  const state = readinessLabel(readiness.data?.status);
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-5 pb-5 pt-6">
-        <Link href="/" onClick={onNavigate} className="group">
+      <div className="flex items-center justify-between px-5 pb-6 pt-6">
+        <Link href="/" onClick={onNavigate} className="group rounded-lg">
           <RikaWordmark />
         </Link>
         {onNavigate ? (
           <button
             type="button"
             onClick={onNavigate}
-            className="rounded-lg p-1.5 text-faint hover:bg-surface-2 hover:text-parchment"
+            className="rounded-lg p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-foreground"
             aria-label="Close navigation"
           >
             <X className="h-4 w-4" />
@@ -73,7 +84,7 @@ function SidebarContent({
       </div>
 
       <nav className="px-3" aria-label="Main navigation">
-        <ul className="space-y-0.5">
+        <ul className="space-y-1">
           {NAV_ITEMS.map((item) => {
             const active = isActive(pathname, item.href, item.exact);
             const Icon = item.icon;
@@ -84,19 +95,23 @@ function SidebarContent({
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group relative flex h-9 items-center gap-3 rounded-lg px-3 text-[13px] transition-colors",
+                    "group relative flex h-9 items-center gap-3 rounded-lg px-3 text-[13px] transition-[background-color,color,transform] duration-200 hover:translate-x-0.5",
                     active
-                      ? "bg-surface-2/90 text-parchment"
-                      : "text-muted hover:bg-surface-2/50 hover:text-parchment",
+                      ? "bg-accent/10 text-foreground"
+                      : "text-muted hover:bg-surface-2/60 hover:text-foreground",
                   )}
                 >
-                  {active ? (
-                    <span className="absolute inset-y-2 left-0 w-[2px] rounded-full bg-copper" />
-                  ) : null}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full transition-opacity",
+                      active ? "bg-accent opacity-100" : "opacity-0",
+                    )}
+                  />
                   <Icon
                     className={cn(
-                      "h-[15px] w-[15px]",
-                      active ? "text-copper" : "text-faint group-hover:text-muted",
+                      "h-[15px] w-[15px] transition-colors",
+                      active ? "text-accent" : "text-faint group-hover:text-muted",
                     )}
                     strokeWidth={1.7}
                   />
@@ -108,14 +123,17 @@ function SidebarContent({
         </ul>
       </nav>
 
-      <div className="mt-7 flex items-center justify-between px-5">
+      <div className="mt-7 flex items-center gap-2 px-5">
         <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-faint">
           Projects
         </p>
+        <span className="font-mono text-[9px] tabular-nums text-faint/70">
+          {projects.length}
+        </span>
         <Link
           href="/projects?create=1"
           onClick={onNavigate}
-          className="rounded-md p-1 text-faint transition-colors hover:bg-surface-2 hover:text-copper"
+          className="ml-auto rounded-md p-1 text-faint transition-colors hover:bg-surface-2 hover:text-accent"
           aria-label="Create a project"
         >
           <Plus className="h-3.5 w-3.5" />
@@ -140,19 +158,26 @@ function SidebarContent({
                       onNavigate?.();
                     }}
                     className={cn(
-                      "group flex h-9 items-center gap-2.5 rounded-lg px-2 text-[12px] transition-colors",
+                      "group relative flex h-9 items-center gap-2.5 rounded-lg px-2 text-[12px] transition-[background-color,color,transform] duration-200 hover:translate-x-0.5",
                       active
-                        ? "bg-surface-2/80 text-parchment"
-                        : "text-muted hover:bg-surface-2/50 hover:text-parchment",
+                        ? "bg-surface-2/80 text-foreground"
+                        : "text-muted hover:bg-surface-2/50 hover:text-foreground",
                     )}
                   >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute left-0 top-1/2 h-3.5 w-[2px] -translate-y-1/2 rounded-full bg-lavender transition-opacity",
+                        active ? "opacity-100" : "opacity-0",
+                      )}
+                    />
                     <ProjectAvatar name={project.name} size="sm" />
                     <span className="min-w-0 flex-1 truncate">{project.name}</span>
                     <ChevronRight
                       className={cn(
                         "h-3 w-3 shrink-0 transition-opacity",
                         active
-                          ? "text-copper opacity-100"
+                          ? "text-accent opacity-100"
                           : "text-faint opacity-0 group-hover:opacity-100",
                       )}
                     />
@@ -166,7 +191,7 @@ function SidebarContent({
           <Link
             href="/projects"
             onClick={onNavigate}
-            className="mt-1 block px-2 text-[10px] text-faint transition-colors hover:text-copper"
+            className="mt-1 block px-2 text-[10px] text-faint transition-colors hover:text-accent"
           >
             All {projects.length} projects →
           </Link>
@@ -174,10 +199,9 @@ function SidebarContent({
       </div>
 
       <div className="border-t border-line/70 p-3">
-        <div className="rounded-xl border border-line bg-surface-2/40 p-3.5">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-3.5 w-3.5 text-sage" />
-            <p className="text-[11px] font-medium text-parchment">Local-first</p>
+        <div className="flex items-center gap-3 rounded-xl border border-line/80 bg-surface-2/40 p-2.5">
+          <span className="relative inline-flex shrink-0">
+            <RikaAvatar size={40} />
             <StatusDot
               tone={
                 readiness.data?.status === "ready"
@@ -186,13 +210,19 @@ function SidebarContent({
                     ? "warning"
                     : "idle"
               }
-              className="ml-auto"
+              pulse={readiness.data?.status !== "ready"}
+              className="absolute -bottom-0.5 -right-0.5 ring-2 ring-surface"
             />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[12px] font-medium text-foreground">Rika</p>
+            <p className="truncate text-[10px] text-faint">{state.label}</p>
           </div>
-          <p className="mt-1.5 text-[10px] leading-relaxed text-faint">
-            Files, embeddings and answers never leave this machine.
-          </p>
         </div>
+        <p className="mt-2 flex items-center gap-1.5 px-1 text-[9.5px] leading-relaxed text-faint/80">
+          <ShieldCheck className="h-3 w-3 shrink-0 text-success/80" />
+          Local-first — nothing leaves this machine.
+        </p>
       </div>
     </div>
   );
@@ -204,34 +234,44 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
   const section = projectMatch?.[2];
   const project = useProject(projectId);
 
+  const separator = (
+    <ChevronRight className="h-3 w-3 shrink-0 text-faint/70" aria-hidden="true" />
+  );
+
   if (pathname === "/") {
-    return <span className="text-[12px] text-muted">Dashboard</span>;
+    return (
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12px]">
+        <span className="text-foreground">Dashboard</span>
+      </nav>
+    );
   }
 
   if (projectId) {
     return (
-      <div className="flex min-w-0 items-center gap-2 text-[12px]">
-        <Link href="/projects" className="hidden text-faint hover:text-parchment sm:inline">
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-[12px]">
+        <Link href="/projects" className="hidden text-faint transition-colors hover:text-foreground sm:inline">
           Projects
         </Link>
-        <ChevronRight className="hidden h-3 w-3 text-faint sm:inline" />
+        <span className="hidden sm:inline">{separator}</span>
         <Link
           href={`/projects/${projectId}`}
-          className="max-w-[180px] truncate text-muted hover:text-parchment"
+          className="max-w-[180px] truncate text-muted transition-colors hover:text-foreground"
         >
           {project.data?.name ?? "Project"}
         </Link>
-        <ChevronRight className="h-3 w-3 shrink-0 text-faint" />
-        <span className="capitalize text-parchment">
+        {separator}
+        <span className="capitalize text-foreground">
           {section === "chat"
             ? "Chat"
             : section === "files"
               ? "Files"
               : section === "search"
                 ? "Search"
-                : "Overview"}
+                : section === "intelligence"
+                  ? "Intelligence"
+                  : "Overview"}
         </span>
-      </div>
+      </nav>
     );
   }
 
@@ -242,7 +282,11 @@ function Breadcrumbs({ pathname }: { pathname: string }) {
     "/chat": "Chat",
   };
 
-  return <span className="text-[12px] text-muted">{labels[pathname] ?? "Workspace"}</span>;
+  return (
+    <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[12px]">
+      <span className="text-foreground">{labels[pathname] ?? "Workspace"}</span>
+    </nav>
+  );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -270,13 +314,30 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [routeProjectId]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [mobileOpen]);
+
   const askHref = currentProjectId
     ? `/projects/${currentProjectId}/chat`
     : "/chat";
 
   return (
     <div className="min-h-dvh">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] border-r border-line/80 bg-canvas/85 backdrop-blur-xl lg:block">
+      <aside
+        className="fixed inset-y-0 left-0 z-40 hidden w-[268px] border-r border-line/80 bg-surface/70 backdrop-blur-xl lg:block"
+        aria-label="Sidebar"
+      >
         <SidebarContent
           pathname={pathname}
           projects={projects}
@@ -287,11 +348,16 @@ export function AppShell({ children }: { children: ReactNode }) {
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-canvas/85 backdrop-blur-sm animate-[fade-in_150ms_ease-out]"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative h-full w-[284px] border-r border-line bg-canvas shadow-2xl animate-[fade-in_150ms_ease-out]">
+          <aside
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation"
+            className="relative h-full w-[284px] border-r border-line bg-surface shadow-[0_0_60px_-12px_rgba(0,0,0,0.8)] animate-[slide-in_180ms_ease-out]"
+          >
             <SidebarContent
               pathname={pathname}
               projects={projects}
@@ -302,13 +368,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      <div className="lg:pl-[264px]">
+      <div className={SIDEBAR_WIDTH}>
         <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/75 backdrop-blur-xl">
           <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-3 px-4 sm:px-7 lg:px-10">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-parchment lg:hidden"
+              className="rounded-lg p-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-foreground lg:hidden"
               aria-label="Open navigation"
             >
               <MenuIcon className="h-4 w-4" />
@@ -321,6 +387,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   loading={readiness.isLoading}
                 />
               </div>
+              <span className="hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
               <Link href={askHref} className={buttonClasses("primary", "sm")}>
                 <Sparkles className="h-3.5 w-3.5" />
                 Ask Rika
