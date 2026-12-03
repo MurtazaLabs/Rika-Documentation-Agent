@@ -4,6 +4,9 @@ Rika is a local, privacy-first project-intelligence assistant. She ingests a
 project's documentation and source code, then answers questions with cited file
 paths and line ranges — running entirely on your machine.
 
+**Website:** <https://murtaza-labs-theta.vercel.app/rika.html> — overview,
+install walkthrough and troubleshooting.
+
 The full specification lives in [`docs/rika-project-plan.md`](docs/rika-project-plan.md).
 
 > **Status: Phases 1–10 and 12 complete; Phase 11 hardening is in progress.**
